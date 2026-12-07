@@ -1,0 +1,11 @@
+.git
+.gitignore
+node_modules
+dist
+.DS_Store
+*.local
+.env
+.env.*
+!.env.example
+README.md
+扩列卡

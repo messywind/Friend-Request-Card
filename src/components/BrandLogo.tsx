@@ -1,0 +1,171 @@
+import React from 'react';
+import { ThemeId } from '../types/card';
+
+interface BrandLogoProps {
+  theme?: ThemeId;
+  variant?: 'navbar' | 'card';
+}
+
+/**
+ * Custom Japanese ACG Brand Identity:
+ * 星結帖 (ホシムスビ / HOSHIMUSUBI)
+ * "Where planetary orbits intertwine into new friendships"
+ */
+export const BrandLogo: React.FC<BrandLogoProps> = ({
+  theme = 'astral',
+  variant = 'card',
+}) => {
+  const palette = (() => {
+    if (variant === 'navbar') {
+      return {
+        ring1: '#38BDF8',
+        ring2: '#F472B6',
+        star: '#FDE047',
+        bg: 'bg-gradient-to-br from-[#151C33] to-[#0E1222] border-white/15',
+        kanji: 'text-white',
+        kana: 'text-sky-300',
+      };
+    }
+    switch (theme) {
+      case 'endfield':
+        return {
+          ring1: '#141519',
+          ring2: '#141519',
+          star: '#FFE600',
+          bg: 'bg-[#141519] border-[#141519]',
+          kanji: 'text-[#141519]',
+          kana: 'text-[#525663]',
+          iconRingOverride: '#FFE600',
+          iconStarOverride: '#FFFFFF',
+        };
+      case 'phantom':
+        return {
+          ring1: '#E60012',
+          ring2: '#D8FA00',
+          star: '#FFFFFF',
+          bg: 'bg-[#0D0D10] border-white',
+          kanji: 'text-white',
+          kana: 'text-[#D8FA00]',
+        };
+      case 'astral':
+        return {
+          ring1: '#E5C384',
+          ring2: '#5CE1E6',
+          star: '#FFF3D1',
+          bg: 'bg-[#131B38] border-[#E5C384]/60',
+          kanji: 'text-[#FFF5DF]',
+          kana: 'text-[#E5C384]',
+        };
+      case 'schale':
+        return {
+          ring1: '#10A8FF',
+          ring2: '#FF5996',
+          star: '#10A8FF',
+          bg: 'bg-white border-[#10A8FF]/40 shadow-sm',
+          kanji: 'text-[#152542]',
+          kana: 'text-[#10A8FF]',
+        };
+      case 'zzz':
+        return {
+          ring1: '#D8FA00',
+          ring2: '#FF5500',
+          star: '#FFFFFF',
+          bg: 'bg-[#181A1F] border-[#D8FA00]/70',
+          kanji: 'text-white',
+          kana: 'text-[#D8FA00]',
+        };
+      case 'bandori':
+        return {
+          ring1: '#FF3B7F',
+          ring2: '#FFB800',
+          star: '#FF3B7F',
+          bg: 'bg-white border-[#FF3B7F]/40 shadow-sm',
+          kanji: 'text-[#2D192B]',
+          kana: 'text-[#FF3B7F]',
+        };
+      case 'avemujica':
+        return {
+          ring1: '#C9A66B',
+          ring2: '#BE123C',
+          star: '#F3E3C3',
+          bg: 'bg-[#170D1F] border-[#C9A66B]/55',
+          kanji: 'text-[#F5EBD6]',
+          kana: 'text-[#C9A66B]',
+        };
+    }
+  })();
+
+  const r1 = 'iconRingOverride' in palette && palette.iconRingOverride ? palette.iconRingOverride : palette.ring1;
+  const r2 = 'iconRingOverride' in palette && palette.iconRingOverride ? '#FFFFFF' : palette.ring2;
+  const st = 'iconStarOverride' in palette && palette.iconStarOverride ? palette.iconStarOverride : palette.star;
+
+  return (
+    <div className="inline-flex items-center gap-2 select-none shrink-0 whitespace-nowrap">
+      {/* Custom Astrolabe + Musubi Knot SVG Emblem */}
+      <div
+        className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${palette.bg}`}
+      >
+        <svg
+          viewBox="0 0 36 36"
+          className="w-6 h-6 overflow-visible"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          {/* Orbit Ring A (Tilted -28deg) */}
+          <ellipse
+            cx="18"
+            cy="18"
+            rx="14"
+            ry="6.2"
+            transform="rotate(-28 18 18)"
+            stroke={r1}
+            strokeWidth="1.75"
+            strokeLinecap="round"
+          />
+          {/* Musubi / Orbit Ring B (Tilted +32deg) */}
+          <ellipse
+            cx="18"
+            cy="18"
+            rx="13.5"
+            ry="5.8"
+            transform="rotate(32 18 18)"
+            stroke={r2}
+            strokeWidth="1.5"
+            strokeDasharray="3.5 2.2"
+            strokeLinecap="round"
+          />
+          {/* Orbiting Satellite Micro-Nodes */}
+          <circle cx="6.5" cy="23.8" r="1.8" fill={r1} />
+          <circle cx="29.2" cy="12.2" r="1.6" fill={r2} />
+          {/* Center 4-Point Radiant Hoshi Star */}
+          <path
+            d="M18 10.2C18.7 14.8 19.2 15.3 23.8 16C19.2 16.7 18.7 17.2 18 21.8C17.3 17.2 16.8 16.7 12.2 16C16.8 15.3 17.3 14.8 18 10.2Z"
+            fill={st}
+          />
+          <circle cx="18" cy="24.5" r="1.1" fill={st} opacity="0.85" />
+        </svg>
+      </div>
+
+      {/* Japanese Kanji + Katakana Brand Lockup */}
+      <div className="flex flex-col leading-none">
+        <div className="flex items-baseline gap-1.5 whitespace-nowrap">
+          <span
+            className={`text-sm font-black tracking-wider whitespace-nowrap ${palette.kanji}`}
+          >
+            星結帖
+          </span>
+          <span
+            className={`text-[9.5px] font-bold tracking-widest whitespace-nowrap ${palette.kana}`}
+          >
+            ホシムスビ
+          </span>
+        </div>
+        <span
+          className={`text-[8.5px] font-mono-tech tracking-[0.16em] opacity-65 mt-0.5 whitespace-nowrap ${palette.kanji}`}
+        >
+          HOSHIMUSUBI
+        </span>
+      </div>
+    </div>
+  );
+};

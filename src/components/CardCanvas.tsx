@@ -1,0 +1,1408 @@
+import React from 'react';
+import {
+  AlertTriangle,
+  Camera,
+  Disc3,
+  Gamepad2,
+  Heart,
+  MapPin,
+  MessageSquareHeart,
+  QrCode,
+  Sparkles,
+  Tv,
+  User,
+} from 'lucide-react';
+import {
+  BottomSectionKey,
+  FriendCardState,
+  InterestModule,
+  ModuleKey,
+  PhotoShowcaseItem,
+  ThemeId,
+} from '../types/card';
+import { deriveBirthInfo, formatIpEntry } from '../data/locations';
+import { BrandLogo } from './BrandLogo';
+import { GenderIcon } from './GenderIcon';
+
+interface CardCanvasProps {
+  state: FriendCardState;
+  cardRef?: React.RefObject<HTMLDivElement | null>;
+  forceDesktopWidth?: boolean;
+}
+
+interface ThemeStyleTokens {
+  rootBg: string;
+  outerBorder: string;
+  textPrimary: string;
+  textSecondary: string;
+  textMuted: string;
+  panelBg: string;
+  panelBorder: string;
+  orbitPodBg: string;
+  orbitPodBorder: string;
+  headerBadgeBg: string;
+  headerBadgeText: string;
+  tagBg: string;
+  tagText: string;
+  tagBorder: string;
+  accentTagBg: string;
+  accentTagText: string;
+  avatarRing: string;
+  cardTileBg: string;
+  cardTileBorder: string;
+  thunderBg: string;
+  thunderBorder: string;
+  thunderTitle: string;
+  contactBg: string;
+  contactBorder: string;
+  watermarkText: string;
+  topCode: string;
+  orbitStroke1: string;
+  orbitStroke2: string;
+  isDarkTheme: boolean;
+}
+
+const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
+  zzz: {
+    rootBg: 'bg-zzz-crt text-white',
+    outerBorder: 'border-2 border-[#343844] shadow-[0_0_0_2px_#121317]',
+    textPrimary: 'text-white',
+    textSecondary: 'text-zinc-200',
+    textMuted: 'text-zinc-400',
+    panelBg: 'bg-[#1B1D23]/94 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_10px_26px_rgba(0,0,0,0.42)]',
+    panelBorder: 'border-[1.5px] border-[#313540]',
+    orbitPodBg: 'bg-[#1A1C22]/92 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_12px_30px_rgba(0,0,0,0.45)]',
+    orbitPodBorder: 'border border-[#D8FA00]/28',
+    headerBadgeBg: 'bg-[#D8FA00]',
+    headerBadgeText: 'text-[#111215]',
+    tagBg: 'bg-[#23262F]',
+    tagText: 'text-zinc-100',
+    tagBorder: 'border border-white/15',
+    accentTagBg: 'bg-[#D8FA00]',
+    accentTagText: 'text-[#111215] font-black',
+    avatarRing: 'border-[3px] border-[#D8FA00] shadow-[0_0_24px_rgba(216,250,0,0.25)]',
+    cardTileBg: 'bg-[#121419]',
+    cardTileBorder: 'border border-white/14',
+    thunderBg: 'bg-[#1D1817]/95',
+    thunderBorder: 'border-[1.5px] border-[#FF5500]/65',
+    thunderTitle: 'bg-[#FF5500] text-white',
+    contactBg: 'bg-[#191B21] shadow-[0_8px_24px_rgba(0,0,0,0.4)]',
+    contactBorder: 'border-[1.5px] border-[#D8FA00]/55',
+    watermarkText: 'NEW ERIDU // ZZZ',
+    topCode: 'INTER-KNOT // PROXY PROFILE ARCHIVE',
+    orbitStroke1: 'rgba(216, 250, 0, 0.18)',
+    orbitStroke2: '#FF5500',
+    isDarkTheme: true,
+  },
+  avemujica: {
+    rootBg: 'bg-avemujica-theatre text-[#F5EDE0]',
+    outerBorder: 'border border-[#C9A66B]/45 shadow-[inset_0_0_0_1px_rgba(159,18,57,0.28)]',
+    textPrimary: 'text-[#FAF2E6]',
+    textSecondary: 'text-[#DFD3E8]',
+    textMuted: 'text-[#9A8BA8]',
+    panelBg: 'bg-[#140B1C]/86 backdrop-blur-md avemujica-ornate-border',
+    panelBorder: 'border border-[#C9A66B]/35',
+    orbitPodBg: 'bg-[#150C1E]/84 backdrop-blur-md shadow-[inset_0_1px_0_rgba(201,166,107,0.16),0_14px_34px_rgba(0,0,0,0.65)]',
+    orbitPodBorder: 'border border-[#C9A66B]/32',
+    headerBadgeBg: 'bg-gradient-to-r from-[#881337] via-[#9F1239] to-[#6B102B] border border-[#C9A66B]/55',
+    headerBadgeText: 'text-[#F7E8CC]',
+    tagBg: 'bg-[#1E112A]/90',
+    tagText: 'text-[#F0E2C8]',
+    tagBorder: 'border border-[#C9A66B]/32',
+    accentTagBg: 'bg-gradient-to-r from-[#9F1239] to-[#7F1D3A] border border-[#C9A66B]/65',
+    accentTagText: 'text-[#FBE9C8] font-bold',
+    avatarRing: 'border-2 border-[#C9A66B] shadow-[0_0_28px_rgba(159,18,57,0.45)]',
+    cardTileBg: 'bg-[#0D0713]/90',
+    cardTileBorder: 'border border-[#C9A66B]/25',
+    thunderBg: 'bg-[#1B0D18]/90',
+    thunderBorder: 'border border-[#BE123C]/50',
+    thunderTitle: 'bg-gradient-to-r from-[#9F1239] to-[#BE123C] text-[#FAF0DC] border border-[#C9A66B]/45',
+    contactBg: 'bg-gradient-to-r from-[#140B1D]/95 via-[#1C0F26]/95 to-[#140B1D]/95',
+    contactBorder: 'border border-[#C9A66B]/50',
+    watermarkText: 'AVE MUJICA',
+    topCode: 'MASQUERADE // SYMPHONIC DOLLS ARCHIVE',
+    orbitStroke1: 'rgba(201, 166, 107, 0.22)',
+    orbitStroke2: '#BE123C',
+    isDarkTheme: true,
+  },
+  bandori: {
+    rootBg: 'bg-bandori-stage text-[#2B192E]',
+    outerBorder: 'border-2 border-[#FF3B7F]/35 shadow-[0_12px_36px_rgba(255,59,127,0.10)]',
+    textPrimary: 'text-[#2B182D]',
+    textSecondary: 'text-[#5A3D5C]',
+    textMuted: 'text-[#9B7A9E]',
+    panelBg: 'bg-white/94 backdrop-blur-md shadow-[0_8px_24px_rgba(255,59,127,0.08)]',
+    panelBorder: 'border border-[#FF3B7F]/25',
+    orbitPodBg: 'bg-white/92 backdrop-blur-md shadow-[0_10px_28px_rgba(255,59,127,0.09)]',
+    orbitPodBorder: 'border-[1.5px] border-[#FF3B7F]/24',
+    headerBadgeBg: 'bg-gradient-to-r from-[#FF3B7F] to-[#FF6FA5]',
+    headerBadgeText: 'text-white',
+    tagBg: 'bg-[#FFF2F7]',
+    tagText: 'text-[#C81E62]',
+    tagBorder: 'border border-[#FF3B7F]/25',
+    accentTagBg: 'bg-gradient-to-r from-[#FFB800] to-[#FF9900]',
+    accentTagText: 'text-[#2B182D] font-black',
+    avatarRing: 'border-[3px] border-white shadow-[0_0_0_3px_#FF3B7F,0_8px_22px_rgba(255,59,127,0.25)]',
+    cardTileBg: 'bg-[#FFF6FA]',
+    cardTileBorder: 'border border-[#FF3B7F]/18',
+    thunderBg: 'bg-[#FFF4F8]/95',
+    thunderBorder: 'border border-[#FF3B7F]/35',
+    thunderTitle: 'bg-gradient-to-r from-[#FF3B7F] to-[#FF75A8] text-white',
+    contactBg: 'bg-gradient-to-r from-[#FFF0F6] via-white to-[#FFF9E8]',
+    contactBorder: 'border-[1.5px] border-[#FF3B7F]/35',
+    watermarkText: 'GIRLS BAND PARTY',
+    topCode: 'KIRAKIRA ★ DOKIDOKI // LIVE STAGE PASS',
+    orbitStroke1: 'rgba(255, 59, 127, 0.20)',
+    orbitStroke2: '#FFB800',
+    isDarkTheme: false,
+  },
+  astral: {
+    rootBg: 'bg-astral-cosmos text-[#F8F3E6]',
+    outerBorder: 'border border-[#E5C384]/55 shadow-[inset_0_0_0_1px_rgba(229,195,132,0.18)]',
+    textPrimary: 'text-[#FFF9EC]',
+    textSecondary: 'text-[#DCE3F5]',
+    textMuted: 'text-[#8F9BBF]',
+    panelBg: 'bg-[#101730]/84 backdrop-blur-md astral-gold-border',
+    panelBorder: 'border border-[#E5C384]/38',
+    orbitPodBg: 'bg-[#111936]/80 backdrop-blur-md shadow-[inset_0_1px_0_rgba(229,195,132,0.18),0_14px_34px_rgba(0,0,0,0.55)]',
+    orbitPodBorder: 'border border-[#E5C384]/32',
+    headerBadgeBg: 'bg-gradient-to-r from-[#E5C384] to-[#C89D54]',
+    headerBadgeText: 'text-[#0A0F1E]',
+    tagBg: 'bg-[#161F3E]/92',
+    tagText: 'text-[#F6E7C8]',
+    tagBorder: 'border border-[#E5C384]/38',
+    accentTagBg: 'bg-gradient-to-r from-[#5CE1E6]/25 to-[#E5C384]/30 border border-[#E5C384]/75',
+    accentTagText: 'text-[#FFE7B8] font-bold',
+    avatarRing: 'border-2 border-[#E5C384] shadow-[0_0_26px_rgba(229,195,132,0.35)]',
+    cardTileBg: 'bg-[#0B1024]/90',
+    cardTileBorder: 'border border-[#E5C384]/25',
+    thunderBg: 'bg-[#17132A]/85',
+    thunderBorder: 'border border-[#F08A9D]/45',
+    thunderTitle: 'bg-gradient-to-r from-[#F08A9D] to-[#E5C384] text-[#0B1023]',
+    contactBg: 'bg-gradient-to-r from-[#131C3B]/95 to-[#1B254B]/95',
+    contactBorder: 'border border-[#E5C384]/55',
+    watermarkText: 'ASTRAL EXPRESS',
+    topCode: 'STARLIGHT // CELESTIAL ORBITAL MANIFEST',
+    orbitStroke1: 'rgba(229, 195, 132, 0.22)',
+    orbitStroke2: '#5CE1E6',
+    isDarkTheme: true,
+  },
+  endfield: {
+    rootBg: 'bg-endfield-grid text-[#141519]',
+    outerBorder: 'border-2 border-[#141519]',
+    textPrimary: 'text-[#141519]',
+    textSecondary: 'text-[#373a44]',
+    textMuted: 'text-[#6c7180]',
+    panelBg: 'bg-white/95 shadow-[0_6px_18px_rgba(20,21,25,0.07)]',
+    panelBorder: 'border-[1.5px] border-[#141519]',
+    orbitPodBg: 'bg-white/94 backdrop-blur-sm shadow-[0_10px_26px_rgba(20,21,25,0.08)]',
+    orbitPodBorder: 'border border-[#141519]/22',
+    headerBadgeBg: 'bg-[#141519]',
+    headerBadgeText: 'text-[#FFE600]',
+    tagBg: 'bg-white',
+    tagText: 'text-[#141519]',
+    tagBorder: 'border border-[#141519]/25',
+    accentTagBg: 'bg-[#FFE600] border border-[#141519]',
+    accentTagText: 'text-[#141519] font-black',
+    avatarRing: 'border-[3px] border-[#141519] shadow-[0_0_0_4px_#FFE600]',
+    cardTileBg: 'bg-[#F5F6F8]',
+    cardTileBorder: 'border border-[#141519]/18',
+    thunderBg: 'bg-[#FFFDF0]',
+    thunderBorder: 'border-[1.5px] border-[#141519]',
+    thunderTitle: 'bg-[#FFE600] text-[#141519]',
+    contactBg: 'bg-[#141519] text-white',
+    contactBorder: 'border-[1.5px] border-[#141519]',
+    watermarkText: 'ENDFIELD // PROTOCOL',
+    topCode: 'SYS.EF-04 // TALOS-II OPERATOR ARCHIVE',
+    orbitStroke1: 'rgba(20, 21, 25, 0.15)',
+    orbitStroke2: '#EAB308',
+    isDarkTheme: false,
+  },
+  schale: {
+    rootBg: 'bg-schale-sky text-[#1A2B49]',
+    outerBorder: 'border-2 border-[#10A8FF]/40 shadow-[0_12px_36px_rgba(16,168,255,0.11)]',
+    textPrimary: 'text-[#152542]',
+    textSecondary: 'text-[#374F75]',
+    textMuted: 'text-[#6D85A8]',
+    panelBg: 'bg-white/92 backdrop-blur-md shadow-[0_10px_28px_rgba(16,168,255,0.09)]',
+    panelBorder: 'border border-[#10A8FF]/28',
+    orbitPodBg: 'bg-white/90 backdrop-blur-md shadow-[0_12px_30px_rgba(16,168,255,0.10)]',
+    orbitPodBorder: 'border border-[#10A8FF]/25',
+    headerBadgeBg: 'bg-gradient-to-r from-[#10A8FF] to-[#36C5FF]',
+    headerBadgeText: 'text-white',
+    tagBg: 'bg-white/95',
+    tagText: 'text-[#0F6CBD]',
+    tagBorder: 'border border-[#10A8FF]/28',
+    accentTagBg: 'bg-gradient-to-r from-[#FF5996] to-[#FF7EB3]',
+    accentTagText: 'text-white font-bold',
+    avatarRing: 'border-[3px] border-white shadow-[0_0_0_3px_#10A8FF,0_8px_22px_rgba(16,168,255,0.28)]',
+    cardTileBg: 'bg-[#F4FAFF]',
+    cardTileBorder: 'border border-[#10A8FF]/18',
+    thunderBg: 'bg-[#FFF5F9]/95',
+    thunderBorder: 'border border-[#FF5996]/38',
+    thunderTitle: 'bg-gradient-to-r from-[#FF5996] to-[#FF80B0] text-white',
+    contactBg: 'bg-gradient-to-r from-[#E6F6FF] via-white to-[#FFF0F7]',
+    contactBorder: 'border-[1.5px] border-[#10A8FF]/35',
+    watermarkText: 'SCHALE ARCHIVE',
+    topCode: 'CLUB.SCHALE // CLEAR STUDENT ARCHIVE',
+    orbitStroke1: 'rgba(16, 168, 255, 0.20)',
+    orbitStroke2: '#FF5996',
+    isDarkTheme: false,
+  },
+  phantom: {
+    rootBg: 'bg-phantom-halftone text-white',
+    outerBorder: 'border-[3px] border-white shadow-[0_0_0_3px_#E60012]',
+    textPrimary: 'text-white',
+    textSecondary: 'text-zinc-200',
+    textMuted: 'text-zinc-400',
+    panelBg: 'bg-[#15161c]/95 phantom-panel-shadow',
+    panelBorder: 'border-2 border-white/85',
+    orbitPodBg: 'bg-[#16171F]/94 backdrop-blur-md shadow-[0_12px_28px_rgba(230,0,18,0.22)]',
+    orbitPodBorder: 'border-[1.5px] border-white/65',
+    headerBadgeBg: 'bg-[#E60012]',
+    headerBadgeText: 'text-white',
+    tagBg: 'bg-[#1e2029]',
+    tagText: 'text-white',
+    tagBorder: 'border border-white/28',
+    accentTagBg: 'bg-[#E60012] border border-white',
+    accentTagText: 'text-white font-black',
+    avatarRing: 'border-[3px] border-white shadow-[0_0_0_4px_#E60012]',
+    cardTileBg: 'bg-[#0e0f14]',
+    cardTileBorder: 'border border-white/25',
+    thunderBg: 'bg-[#1b1115]',
+    thunderBorder: 'border-2 border-[#E60012]',
+    thunderTitle: 'bg-[#E60012] text-white',
+    contactBg: 'bg-[#14161d]',
+    contactBorder: 'border-2 border-white/80',
+    watermarkText: 'TAKE YOUR HEART',
+    topCode: 'PHANTOM THIEVES // METAVERSE CALLING CARD',
+    orbitStroke1: 'rgba(230, 0, 18, 0.26)',
+    orbitStroke2: '#E60012',
+    isDarkTheme: true,
+  },
+};
+
+const MODULE_ICONS: Record<ModuleKey, React.ReactNode> = {
+  watch: <Tv className="w-3.5 h-3.5" />,
+  listen: <Disc3 className="w-3.5 h-3.5" />,
+  oshi: <Heart className="w-3.5 h-3.5" />,
+  play: <Gamepad2 className="w-3.5 h-3.5" />,
+};
+
+const ROMAN_ACTS = ['ACT.I', 'ACT.II', 'ACT.III', 'ACT.IV'];
+
+/**
+ * Helper to split 1..6 photos into harmonious balanced rows
+ */
+function chunkPhotoRows(photos: PhotoShowcaseItem[]): PhotoShowcaseItem[][] {
+  const n = photos.length;
+  if (n <= 3) return [photos];
+  if (n === 4) return [photos.slice(0, 2), photos.slice(2, 4)];
+  if (n === 5) return [photos.slice(0, 2), photos.slice(2, 5)];
+  return [photos.slice(0, 3), photos.slice(3, 6)];
+}
+
+export const CardCanvas: React.FC<CardCanvasProps> = ({
+  state,
+  cardRef,
+  forceDesktopWidth = false,
+}) => {
+  const t = THEME_TOKENS[state.theme];
+  const birth = deriveBirthInfo(state.birthDate);
+
+  const mbtiComplete = state.mbti.every((v) => v !== null)
+    ? state.mbti.join('')
+    : '';
+
+  const formattedIps = state.ips
+    .map((ip) => ({
+      text: formatIpEntry(ip),
+      isOverseas: ip.regionType === 'overseas',
+    }))
+    .filter((x) => x.text.length > 0);
+
+  const ageBadgeText = birth.valid
+    ? state.ageDisplayMode === 'yearShort'
+      ? `${birth.yearShort}`
+      : `${birth.age}岁`
+    : '';
+
+  const activeModules: InterestModule[] = state.moduleOrder
+    .map((key) => state.modules[key])
+    .filter((mod) => mod.enabled && mod.items.some((it) => it.enabled));
+
+  // Unified IP Badge:
+  // - 1 IP: no 主/副
+  // - 2 IPs: merged into ONE tag with 主 and 副 labels
+  const renderUnifiedIpBadge = (pillRounded = false) => {
+    const shapeCls = pillRounded ? 'rounded-full px-3 py-1' : 'rounded-lg px-2.5 py-1';
+
+    if (formattedIps.length === 0) {
+      return (
+        <span
+          className={`inline-flex items-center gap-1 text-[11px] opacity-55 whitespace-nowrap ${shapeCls} ${t.tagBg} ${t.tagText} ${t.tagBorder}`}
+        >
+          <MapPin className="w-3 h-3 shrink-0" />
+          <span>常驻 IP 待选择</span>
+        </span>
+      );
+    }
+
+    if (formattedIps.length === 1) {
+      return (
+        <span
+          className={`inline-flex items-center gap-1.5 text-[11px] font-bold whitespace-nowrap ${shapeCls} ${t.tagBg} ${t.tagText} ${t.tagBorder}`}
+        >
+          <MapPin className="w-3 h-3 shrink-0 opacity-80" />
+          <span className="whitespace-nowrap">IP · {formattedIps[0].text}</span>
+        </span>
+      );
+    }
+
+    return (
+      <div
+        className={`inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] font-bold ${shapeCls} ${t.tagBg} ${t.tagText} ${t.tagBorder}`}
+      >
+        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+          <MapPin className="w-3 h-3 shrink-0 opacity-80" />
+          <span
+            className={`px-1.5 py-0.2 rounded-full text-[9.5px] leading-tight whitespace-nowrap ${t.accentTagBg} ${t.accentTagText}`}
+          >
+            主
+          </span>
+          <span>{formattedIps[0].text}</span>
+        </span>
+        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+          <span className="px-1.5 py-0.2 rounded-full text-[9.5px] leading-tight bg-current/14 whitespace-nowrap">
+            副
+          </span>
+          <span>{formattedIps[1].text}</span>
+        </span>
+      </div>
+    );
+  };
+
+  // Personal Attribute Pills (Vector ♂/♀ Gender Icon + Age/Year + Zodiac + MBTI Tag)
+  const renderAttributeTags = (justifyCls: string, pillRounded = false) => {
+    const chipShape = pillRounded ? 'rounded-full px-2.5 py-0.5' : 'rounded-md px-2.5 py-0.5';
+
+    return (
+      <div className={`flex flex-wrap items-center ${justifyCls} gap-1.5`}>
+        {/* Gender with crisp vector ♂ / ♀ logo */}
+        <span
+          className={`inline-flex items-center gap-1 ${chipShape} text-[11.5px] font-bold whitespace-nowrap ${t.tagBg} ${t.tagText} ${t.tagBorder}`}
+        >
+          {state.gender === '男' || state.gender === '女' ? (
+            <>
+              <GenderIcon gender={state.gender} className="w-3.5 h-3.5" />
+              <span>{state.gender}</span>
+            </>
+          ) : (
+            <span>♂/♀ 性别待选</span>
+          )}
+        </span>
+
+        {/* Age or Year Short */}
+        <span
+          className={`${chipShape} text-[11.5px] font-bold font-mono-tech whitespace-nowrap ${t.tagBg} ${t.tagText} ${t.tagBorder}`}
+        >
+          {ageBadgeText || '年龄待填'}
+        </span>
+
+        {/* Zodiac */}
+        {birth.valid && state.showZodiac && (
+          <span
+            className={`${chipShape} text-[11.5px] font-bold whitespace-nowrap ${t.tagBg} ${t.tagText} ${t.tagBorder}`}
+          >
+            {birth.zodiacSymbol} {birth.zodiac}
+          </span>
+        )}
+
+        {/* MBTI dedicated tag */}
+        {mbtiComplete && (
+          <span
+            className={`${chipShape} text-[11.5px] font-mono-tech tracking-wider whitespace-nowrap shadow-xs ${t.accentTagBg} ${t.accentTagText}`}
+          >
+            ✦ {mbtiComplete}
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  // ============================================================================
+  // SOFTENED, HARMONIOUS STAR-ORBIT CORE ("柔和星轨核心")
+  // Gentle ambient radial light + delicate outer halo rings (NO harsh lines cutting across avatar!)
+  // ============================================================================
+  const renderSoftOrbitCore = () => {
+    return (
+      <div className="relative flex flex-col items-center text-center py-3 px-2 select-none">
+        {/* Soft Ambient Breathing Glow Behind Avatar */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-4 w-44 h-44 rounded-full blur-2xl opacity-22"
+          style={{
+            background: `radial-gradient(circle, ${t.orbitStroke2} 0%, transparent 72%)`,
+          }}
+        />
+
+        {/* Delicate Outer Luminous Halo Ring + Circular Avatar */}
+        <div className="relative w-44 h-44 flex items-center justify-center shrink-0">
+          <svg
+            viewBox="0 0 180 180"
+            className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
+            fill="none"
+          >
+            {/* Soft Outer Concentric Halo */}
+            <circle
+              cx="90"
+              cy="90"
+              r="76"
+              stroke={t.orbitStroke1}
+              strokeWidth="1.1"
+            />
+            {/* Gentle Tilted Elliptical Starlight Halo (behind avatar, soft low opacity) */}
+            <ellipse
+              cx="90"
+              cy="90"
+              rx="88"
+              ry="56"
+              transform="rotate(-16 90 90)"
+              stroke={t.orbitStroke1}
+              strokeWidth="1"
+            />
+            {/* Delicate Pearl / Starlight Nodes Outside Avatar Rim */}
+            <circle cx="24" cy="52" r="3" fill={t.orbitStroke2} opacity="0.65" />
+            <circle cx="156" cy="128" r="2.6" fill={t.orbitStroke2} opacity="0.55" />
+            <path
+              d="M90 8 C90.8 11.5 91.5 12.2 95 13 C91.5 13.8 90.8 14.5 90 18 C89.2 14.5 88.5 13.8 85 13 C88.5 12.2 89.2 11.5 90 8Z"
+              fill={t.orbitStroke2}
+              opacity="0.7"
+            />
+          </svg>
+
+          {/* Pure Unobstructed Circular Avatar */}
+          <div
+            className={`relative z-10 w-[122px] h-[122px] rounded-full overflow-hidden flex items-center justify-center bg-black/15 ${t.avatarRing}`}
+          >
+            {state.avatar ? (
+              <img
+                src={state.avatar}
+                alt={state.nickname || 'Avatar'}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="flex flex-col items-center justify-center text-center px-2 opacity-60">
+                <User className="w-8 h-8 mb-1" />
+                <span className="text-[10px] font-bold leading-tight">
+                  待上传头像
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Floating Soft Capsule Tags Below Avatar */}
+        <div className="relative z-20 mt-1 space-y-2.5 w-full">
+          <div>
+            <div
+              className={`text-xl font-black tracking-tight break-words ${t.textPrimary} ${
+                state.theme === 'astral' ? 'astral-shimmer-text' : ''
+              } ${state.theme === 'avemujica' ? 'font-astral' : ''}`}
+            >
+              {state.nickname.trim() || '未填写圈名'}
+            </div>
+            <div className={`text-[9.5px] font-mono-tech uppercase tracking-[0.2em] whitespace-nowrap mt-0.5 ${t.textMuted}`}>
+              {state.theme === 'avemujica'
+                ? '☾ PERSONA // MASQUERADE ☽'
+                : state.theme === 'bandori'
+                  ? '★ STARLIGHT PROFILE ★'
+                  : '✦ HOSHIMUSUBI // PROFILE ✦'}
+            </div>
+          </div>
+
+          {renderAttributeTags('justify-center', true)}
+
+          <div className="flex justify-center pt-0.5">
+            {renderUnifiedIpBadge(true)}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // Standard Identity Card (used in 'hero' and 'dossier' layout modes)
+  const renderIdentityCardBox = (isHorizontal = false) => {
+    return (
+      <div
+        className={`relative flex ${
+          isHorizontal
+            ? 'flex-col sm:flex-row items-center gap-5 p-5'
+            : 'flex-col items-center text-center p-4'
+        } ${t.panelBg} ${t.panelBorder} ${
+          state.theme === 'endfield'
+            ? 'endfield-chamfer'
+            : state.theme === 'phantom'
+              ? 'rounded-none'
+              : 'rounded-3xl'
+        }`}
+      >
+        <div className="relative flex items-center justify-center my-1 shrink-0">
+          <div className="w-32 h-32 rounded-full p-1.5 border border-current/18 flex items-center justify-center">
+            <div
+              className={`w-28 h-28 rounded-full overflow-hidden flex items-center justify-center bg-black/15 ${t.avatarRing}`}
+            >
+              {state.avatar ? (
+                <img
+                  src={state.avatar}
+                  alt={state.nickname || 'Avatar'}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center text-center px-2 opacity-55">
+                  <User className="w-8 h-8 mb-1" />
+                  <span className="text-[10px] font-bold leading-tight">
+                    待上传头像
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div
+          className={`flex-1 min-w-0 ${
+            isHorizontal ? 'text-center sm:text-left' : 'text-center mt-2'
+          } space-y-2.5 w-full`}
+        >
+          <div>
+            <div
+              className={`text-xl font-black tracking-tight break-words ${t.textPrimary} ${
+                state.theme === 'astral' ? 'astral-shimmer-text' : ''
+              }`}
+            >
+              {state.nickname.trim() || '未填写圈名'}
+            </div>
+            <div className={`text-[10px] font-mono-tech uppercase tracking-widest whitespace-nowrap ${t.textMuted}`}>
+              HOSHIMUSUBI // PROFILE
+            </div>
+          </div>
+
+          {renderAttributeTags(
+            isHorizontal ? 'justify-center sm:justify-start' : 'justify-center',
+            false
+          )}
+
+          <div
+            className={`flex ${
+              isHorizontal ? 'justify-center sm:justify-start' : 'justify-center'
+            } pt-0.5`}
+          >
+            {renderUnifiedIpBadge(false)}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // ============================================================================
+  // MODULE HEADER RENDERER (Expressive oversized headers for ZZZ, Phantom, Bandori, Ave Mujica!)
+  // ============================================================================
+  const renderModuleHeader = (mod: InterestModule, index: number) => {
+    const chars = Array.from(mod.label);
+
+    // 1. ZZZ (绝区零): Oversized Neon Lime Street Capsule + Orange REC Dot!
+    if (state.theme === 'zzz') {
+      return (
+        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-white/10">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#D8FA00] text-[#111215] border-2 border-[#111215] shadow-[0_3px_0_#FF5500] shrink-0">
+              {MODULE_ICONS[mod.key]}
+              <span className="text-lg font-black tracking-tight leading-none whitespace-nowrap">
+                {mod.label}
+              </span>
+            </span>
+            <span className="text-[9.5px] font-tech font-bold italic tracking-normal text-zinc-300 whitespace-nowrap">
+              {mod.enLabel}
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 text-[9.5px] font-mono-tech font-bold text-[#FF5500] whitespace-nowrap shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF5500]" />
+            CH.0{index + 1}
+          </span>
+        </div>
+      );
+    }
+
+    // 2. PHANTOM (Persona 5): Huge Dual-Cutout Calling Card Typography!
+    if (state.theme === 'phantom') {
+      return (
+        <div className="relative z-10 flex items-end justify-between gap-2 mb-3.5 pb-2 border-b border-white/15">
+          <div className="flex items-end gap-2">
+            <div className="inline-flex items-center select-none shrink-0 -mt-1">
+              <span className="w-9 h-9 bg-[#E60012] text-white border-2 border-white text-xl font-black flex items-center justify-center -rotate-4 -skew-x-6 shadow-[2px_2px_0_#000]">
+                {chars[0] || mod.label}
+              </span>
+              {chars[1] && (
+                <span className="w-10 h-10 -ml-1 bg-white text-black border-2 border-black text-2xl leading-none font-black flex items-center justify-center rotate-3 -skew-x-6 shadow-[3px_3px_0_#E60012]">
+                  {chars[1]}
+                </span>
+              )}
+            </div>
+            <span className="text-[11px] font-black italic font-tech tracking-wider text-rose-300 whitespace-nowrap pb-0.5">
+              {mod.enLabel}
+            </span>
+          </div>
+          <span className="text-[10px] font-mono-tech text-zinc-400 whitespace-nowrap">
+            0{index + 1}
+          </span>
+        </div>
+      );
+    }
+
+    // 3. BANDORI (BanG Dream!): Cheerful Sparkling Rose-Pink Stage Ribbon + Golden Star!
+    if (state.theme === 'bandori') {
+      return (
+        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#FF3B7F]/15">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 pl-2.5 pr-3.5 py-1 rounded-full bg-gradient-to-r from-[#FF3B7F] to-[#FF6FA5] text-white shadow-[0_4px_12px_rgba(255,59,127,0.25)] shrink-0">
+              <span className="text-[#FFE066] text-sm leading-none">★</span>
+              <span className="text-base font-black tracking-wide leading-none whitespace-nowrap">
+                {mod.label}
+              </span>
+            </span>
+            <span className="text-[10px] font-mono-tech font-bold text-[#D63372] whitespace-nowrap truncate">
+              {mod.enLabel}
+            </span>
+          </div>
+          <span className="text-xs text-[#FFB800] shrink-0">✦</span>
+        </div>
+      );
+    }
+
+    // 4. AVE MUJICA: Classical Gothic Crimson & Brass Theatre Act Header!
+    if (state.theme === 'avemujica') {
+      return (
+        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#C9A66B]/22">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#881337] via-[#9F1239] to-[#6B102B] border border-[#C9A66B]/55 text-[#FAF0DC] shrink-0">
+              <span className="text-[#C9A66B] text-xs">☾</span>
+              <span className="text-sm font-astral font-black tracking-wider whitespace-nowrap">
+                {mod.label}
+              </span>
+            </span>
+            <span className="text-[10px] font-astral tracking-widest text-[#C9A66B]/90 whitespace-nowrap truncate">
+              {mod.enLabel}
+            </span>
+          </div>
+          <span className="text-[10px] font-astral text-[#C9A66B]/75 whitespace-nowrap shrink-0">
+            {ROMAN_ACTS[index % 4]}
+          </span>
+        </div>
+      );
+    }
+
+    // 5. SCHALE / ASTRAL / ENDFIELD
+    return (
+      <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-current/10">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className={`inline-flex items-center gap-1.5 px-3 py-1 text-sm font-black tracking-wide whitespace-nowrap shrink-0 ${
+              t.headerBadgeBg
+            } ${t.headerBadgeText} ${
+              state.theme === 'schale'
+                ? 'schale-skew-badge rounded-lg'
+                : state.theme === 'astral'
+                  ? 'rounded-full'
+                  : 'rounded-sm'
+            }`}
+          >
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              {MODULE_ICONS[mod.key]}
+              <span>{mod.label}</span>
+            </span>
+          </span>
+          <span className={`text-[10px] font-mono-tech tracking-wider whitespace-nowrap truncate ${t.textMuted}`}>
+            {mod.enLabel}
+          </span>
+        </div>
+
+        <span className={`text-[10px] font-mono-tech font-bold whitespace-nowrap shrink-0 ${t.textMuted}`}>
+          0{index + 1}
+        </span>
+      </div>
+    );
+  };
+
+  // ============================================================================
+  // INTEREST MODULE CARD RENDERER (Soft, balanced, harmonious in Orbit Mode!)
+  // ============================================================================
+  const renderInterestModule = (mod: InterestModule, index: number, isOrbit = false) => {
+    const enabledItems = mod.items.filter((i) => i.enabled);
+    const isPoster = mod.aspect === 'poster';
+    const count = enabledItems.length;
+
+    const getTileWidthClass = () => {
+      if (state.layoutMode === 'hero') {
+        if (isPoster) return count <= 4 ? 'w-[84px]' : 'w-[72px]';
+        return count <= 3 ? 'w-[96px]' : 'w-[82px]';
+      }
+      if (isPoster) {
+        if (count <= 3) return 'w-[80px]';
+        if (count <= 4) return 'w-[65px]';
+        return 'w-[63px]';
+      }
+      if (count <= 2) return 'w-[98px]';
+      if (count <= 3) return 'w-[82px]';
+      if (count === 4) return 'w-[82px]';
+      return 'w-[76px]';
+    };
+
+    const tileWidthClass = getTileWidthClass();
+
+    const getItemFrameShape = () => {
+      if (isOrbit) {
+        if (mod.key === 'oshi' || mod.key === 'listen') {
+          return 'rounded-full';
+        }
+        return 'rounded-2xl';
+      }
+      if (state.theme === 'endfield' || state.theme === 'phantom') return 'rounded-md';
+      return 'rounded-2xl';
+    };
+
+    const containerShape = isOrbit
+      ? `rounded-[28px] ${t.orbitPodBg} ${t.orbitPodBorder}`
+      : `${t.panelBg} ${t.panelBorder} ${
+          state.theme === 'endfield'
+            ? 'endfield-chamfer-sm'
+            : state.theme === 'phantom'
+              ? 'rounded-none'
+              : 'rounded-3xl'
+        }`;
+
+    return (
+      <div key={mod.key} className={`relative flex flex-col p-4 ${containerShape}`}>
+        {state.theme === 'avemujica' && (
+          <span className="pointer-events-none absolute top-2.5 right-3 text-[10px] text-[#C9A66B]/40">
+            ❖
+          </span>
+        )}
+
+        {renderModuleHeader(mod, index)}
+
+        <div className="relative z-10 flex-1 flex flex-wrap items-start justify-center content-center gap-2.5">
+          {enabledItems.map((item) => {
+            const isDarkContain = item.fit === 'contain' && t.isDarkTheme;
+
+            return (
+              <div
+                key={item.id}
+                className={`${tileWidthClass} flex flex-col items-center group`}
+              >
+                <div
+                  className={`relative w-full ${
+                    isPoster ? 'aspect-[3/4]' : 'aspect-square'
+                  } overflow-hidden ${
+                    isDarkContain
+                      ? 'bg-gradient-to-br from-zinc-100/95 to-slate-300/90'
+                      : t.cardTileBg
+                  } ${t.cardTileBorder} ${getItemFrameShape()}`}
+                >
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className={`w-full h-full ${
+                      item.fit === 'contain' ? 'object-contain p-1.5' : 'object-cover'
+                    }`}
+                  />
+                </div>
+                <div
+                  className={`mt-1.5 text-[9.5px] tracking-tight font-bold leading-snug text-center line-clamp-2 break-words w-full ${t.textSecondary}`}
+                  title={item.title}
+                >
+                  {item.title}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  // ============================================================================
+  // WHISPER-SOFT STAR-ORBIT AMBIENT HALO BACKDROP SVG
+  // ============================================================================
+  const renderSoftOrbitBackdrop = () => {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 900 540"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
+        fill="none"
+      >
+        {/* Soft Outer Continuous Elliptical Halo */}
+        <ellipse
+          cx="450"
+          cy="270"
+          rx="405"
+          ry="215"
+          transform="rotate(-8 450 270)"
+          stroke={t.orbitStroke1}
+          strokeWidth="1.1"
+        />
+        {/* Soft Counter-Elliptical Light Arc */}
+        <ellipse
+          cx="450"
+          cy="270"
+          rx="345"
+          ry="175"
+          transform="rotate(9 450 270)"
+          stroke={t.orbitStroke1}
+          strokeWidth="0.9"
+        />
+        {/* Gentle Central Halo Circle */}
+        <circle
+          cx="450"
+          cy="270"
+          r="138"
+          stroke={t.orbitStroke1}
+          strokeWidth="1"
+        />
+        {/* Subtle Starlight Pearl Dots */}
+        <circle cx="450" cy="54" r="2.5" fill={t.orbitStroke2} opacity="0.45" />
+        <circle cx="450" cy="486" r="2.5" fill={t.orbitStroke2} opacity="0.45" />
+      </svg>
+    );
+  };
+
+  // ============================================================================
+  // PHOTO SHOWCASE ("照片展示" — Optional, Proportional Justified Adaptive Gallery!)
+  // ============================================================================
+  const renderPhotoShowcase = () => {
+    if (!state.photos || state.photos.length === 0) return null;
+
+    const rows = chunkPhotoRows(state.photos);
+    const isSingle = state.photos.length === 1;
+
+    return (
+      <div
+        key="photos"
+        className={`relative p-4 space-y-3 ${
+          state.layoutMode === 'orbit'
+            ? `rounded-[28px] ${t.orbitPodBg} ${t.orbitPodBorder}`
+            : `${t.panelBg} ${t.panelBorder} ${
+                state.theme === 'endfield'
+                  ? 'endfield-chamfer-sm'
+                  : state.theme === 'phantom'
+                    ? 'rounded-none'
+                    : 'rounded-3xl'
+              }`
+        }`}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between gap-2">
+          <div
+            className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-black whitespace-nowrap ${
+              t.headerBadgeBg
+            } ${t.headerBadgeText} ${
+              state.theme === 'endfield' || state.theme === 'phantom'
+                ? 'rounded-sm'
+                : 'rounded-full'
+            }`}
+          >
+            <Camera className="w-3.5 h-3.5 shrink-0" />
+            <span>照片展示 // GALLERY</span>
+          </div>
+          <span className={`text-[10px] font-mono-tech whitespace-nowrap ${t.textMuted}`}>
+            {state.photos.length} {state.photos.length > 1 ? 'MOMENTS' : 'MOMENT'}
+          </span>
+        </div>
+
+        {/* Adaptive Aspect-Ratio Preserving Rows */}
+        {isSingle ? (
+          <div className="flex justify-center">
+            <div
+              className={`relative overflow-hidden rounded-2xl max-h-[260px] ${t.cardTileBorder}`}
+              style={{
+                aspectRatio: `${state.photos[0].ratio || 1.5}`,
+                maxWidth: state.photos[0].ratio < 1 ? '210px' : '430px',
+                width: '100%',
+              }}
+            >
+              <img
+                src={state.photos[0].image}
+                alt={state.photos[0].caption || '照片展示'}
+                className="w-full h-full object-cover"
+              />
+              {state.photos[0].caption.trim() && (
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-3 py-1.5">
+                  <span className="text-[11px] font-bold text-white drop-shadow">
+                    {state.photos[0].caption}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {rows.map((row, rIdx) => (
+              <div
+                key={rIdx}
+                className={`flex ${
+                  forceDesktopWidth ? 'flex-row' : 'flex-col sm:flex-row'
+                } gap-2.5 items-stretch`}
+              >
+                {row.map((photo) => {
+                  const safeRatio = photo.ratio || 1.5;
+                  return (
+                    <div
+                      key={photo.id}
+                      style={{
+                        flex: `${safeRatio} 1 0%`,
+                        aspectRatio: `${safeRatio}`,
+                      }}
+                      className={`relative overflow-hidden rounded-2xl min-w-0 ${t.cardTileBg} ${t.cardTileBorder}`}
+                    >
+                      <img
+                        src={photo.image}
+                        alt={photo.caption || '照片'}
+                        className="w-full h-full object-cover"
+                      />
+                      {photo.caption.trim() && (
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-2.5 py-1.5">
+                          <span className="text-[10.5px] font-bold text-white drop-shadow line-clamp-1">
+                            {photo.caption}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Bottom sections renderer (reorderable!)
+  const renderBottomSection = (key: BottomSectionKey) => {
+    if (key === 'photos') {
+      return renderPhotoShowcase();
+    }
+
+    const isOrbit = state.layoutMode === 'orbit';
+
+    if (key === 'thunder') {
+      return (
+        <div
+          key="thunder"
+          className={`relative p-4 ${t.thunderBg} ${t.thunderBorder} ${
+            state.theme === 'endfield'
+              ? 'endfield-chamfer-sm'
+              : state.theme === 'phantom'
+                ? 'rounded-none'
+                : isOrbit
+                  ? 'rounded-[26px]'
+                  : 'rounded-3xl'
+          }`}
+        >
+          {state.theme === 'zzz' && (
+            <div className="h-1.5 w-28 zzz-caution-bar rounded-full mb-2.5" />
+          )}
+          {state.theme === 'endfield' && (
+            <div className="h-1.5 w-24 endfield-hazard-stripe mb-2.5" />
+          )}
+          <div className="flex flex-col sm:flex-row sm:items-start gap-3">
+            <div
+              className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-black shrink-0 self-start whitespace-nowrap ${
+                t.thunderTitle
+              } ${
+                state.theme === 'endfield' || state.theme === 'phantom'
+                  ? 'rounded-sm'
+                  : 'rounded-full'
+              }`}
+            >
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span className="whitespace-nowrap">雷点预警 // BOUNDARY</span>
+            </div>
+            <p
+              className={`text-xs sm:text-[13px] leading-relaxed font-medium break-words flex-1 ${
+                state.thunderPoints.trim() ? t.textPrimary : `${t.textMuted} italic`
+              }`}
+            >
+              {state.thunderPoints.trim() || '暂未填写雷点介绍（必填项，请在编辑栏补充）'}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    if (key === 'supplement') {
+      if (!state.supplement.trim()) return null;
+      return (
+        <div
+          key="supplement"
+          className={`relative p-4 ${
+            isOrbit ? `${t.orbitPodBg} ${t.orbitPodBorder} rounded-[26px]` : `${t.panelBg} ${t.panelBorder}`
+          } ${
+            !isOrbit
+              ? state.theme === 'endfield'
+                ? 'endfield-chamfer-sm'
+                : state.theme === 'phantom'
+                  ? 'rounded-none'
+                  : 'rounded-3xl'
+              : ''
+          }`}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-start gap-3">
+            <div
+              className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-black shrink-0 self-start whitespace-nowrap ${
+                t.headerBadgeBg
+              } ${t.headerBadgeText} ${
+                state.theme === 'endfield' || state.theme === 'phantom'
+                  ? 'rounded-sm'
+                  : 'rounded-full'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span className="whitespace-nowrap">补充档案 // EXTRA</span>
+            </div>
+            <p className={`text-xs sm:text-[13px] leading-relaxed break-words flex-1 ${t.textSecondary}`}>
+              {state.supplement}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    // Contact & QR Code section (without "星轨结缘直通"!)
+    const hasAccount = state.contact.account.trim().length > 0;
+    const hasSecond = state.contact.secondAccount.trim().length > 0;
+    const hasQr = state.contact.qrCode.trim().length > 0;
+    const contactDarkOverride =
+      state.theme === 'endfield' ? 'text-white' : t.textPrimary;
+    const contactSubOverride =
+      state.theme === 'endfield' ? 'text-zinc-300' : t.textSecondary;
+
+    return (
+      <div
+        key="contact"
+        className={`relative p-4 flex flex-col sm:flex-row items-center justify-between gap-4 ${
+          t.contactBg
+        } ${t.contactBorder} ${
+          state.theme === 'endfield'
+            ? 'endfield-chamfer'
+            : state.theme === 'phantom'
+              ? 'rounded-none'
+              : isOrbit
+                ? 'rounded-[28px]'
+                : 'rounded-3xl'
+        }`}
+      >
+        <div className="flex-1 min-w-0 text-center sm:text-left space-y-1.5">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+            <span
+              className={`inline-flex items-center gap-1 px-3 py-0.5 text-[11px] font-black uppercase tracking-wider whitespace-nowrap ${
+                state.theme === 'endfield'
+                  ? 'bg-[#FFE600] text-black'
+                  : `${t.accentTagBg} ${t.accentTagText}`
+              } rounded-full`}
+            >
+              <MessageSquareHeart className="w-3 h-3 shrink-0" />
+              <span className="whitespace-nowrap">CONNECT // {state.contact.platform}</span>
+            </span>
+          </div>
+
+          {hasAccount ? (
+            <div className={`text-base sm:text-lg font-mono-tech font-black tracking-wide break-all ${contactDarkOverride}`}>
+              {state.contact.platform !== '双平台 / 其他'
+                ? `${state.contact.platform}: `
+                : ''}
+              {state.contact.account}
+            </div>
+          ) : (
+            <div className={`text-sm font-medium ${contactSubOverride}`}>
+              {hasQr ? '请扫描右侧二维码添加好友' : '待填写微信号 / QQ号或上传二维码'}
+            </div>
+          )}
+
+          {hasSecond && (
+            <div className={`text-xs font-medium ${contactSubOverride}`}>
+              {state.contact.secondAccount}
+            </div>
+          )}
+        </div>
+
+        {/* QR Frame */}
+        <div className="flex items-center gap-3 shrink-0">
+          {hasQr ? (
+            <div className="p-1.5 bg-white rounded-xl shadow-md border border-black/15 flex flex-col items-center">
+              <img
+                src={state.contact.qrCode}
+                alt="Contact QR"
+                className="w-[88px] h-[88px] object-contain rounded-lg"
+              />
+              <span className="text-[9px] font-mono-tech font-bold text-zinc-700 mt-1 whitespace-nowrap">
+                SCAN TO ADD
+              </span>
+            </div>
+          ) : (
+            <div
+              className={`w-20 h-20 rounded-2xl border border-dashed flex flex-col items-center justify-center gap-1 opacity-50 ${
+                state.theme === 'endfield'
+                  ? 'border-white/35 text-white'
+                  : 'border-current/35'
+              }`}
+            >
+              <QrCode className="w-6 h-6" />
+              <span className="text-[9px] font-mono-tech whitespace-nowrap">QR OPTIONAL</span>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // Main Layout Stage Switcher
+  const renderMainStage = () => {
+    // 1. Softened, Harmonious Star-Orbit Layout ("柔和星轨环绕")
+    if (state.layoutMode === 'orbit') {
+      if (activeModules.length === 4) {
+        const [tl, tr, bl, br] = activeModules;
+        return (
+          <div className="relative py-1">
+            {renderSoftOrbitBackdrop()}
+
+            <div
+              className={`relative z-10 flex ${
+                forceDesktopWidth
+                  ? 'flex-row items-center'
+                  : 'flex-col lg:flex-row lg:items-center'
+              } gap-4`}
+            >
+              <div className="flex-1 flex flex-col gap-4 min-w-0">
+                {renderInterestModule(tl, 0, true)}
+                {renderInterestModule(bl, 2, true)}
+              </div>
+
+              <div
+                className={`${
+                  forceDesktopWidth
+                    ? 'w-[252px] order-none'
+                    : 'w-full lg:w-[252px] -order-1 lg:order-none'
+                } shrink-0 flex flex-col justify-center`}
+              >
+                {renderSoftOrbitCore()}
+              </div>
+
+              <div className="flex-1 flex flex-col gap-4 min-w-0">
+                {renderInterestModule(tr, 1, true)}
+                {renderInterestModule(br, 3, true)}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      if (activeModules.length === 3) {
+        const [m0, m1, m2] = activeModules;
+        return (
+          <div className="relative py-1 space-y-4">
+            {renderSoftOrbitBackdrop()}
+            <div
+              className={`relative z-10 flex ${
+                forceDesktopWidth
+                  ? 'flex-row items-center'
+                  : 'flex-col lg:flex-row lg:items-center'
+              } gap-4`}
+            >
+              <div className="flex-1 min-w-0">{renderInterestModule(m0, 0, true)}</div>
+              <div
+                className={`${
+                  forceDesktopWidth
+                    ? 'w-[252px] order-none'
+                    : 'w-full lg:w-[252px] -order-1 lg:order-none'
+                } shrink-0`}
+              >
+                {renderSoftOrbitCore()}
+              </div>
+              <div className="flex-1 min-w-0">{renderInterestModule(m1, 1, true)}</div>
+            </div>
+            <div className="relative z-10 max-w-[560px] mx-auto">
+              {renderInterestModule(m2, 2, true)}
+            </div>
+          </div>
+        );
+      }
+
+      const [leftMod, rightMod] = activeModules;
+      return (
+        <div className="relative py-1">
+          {renderSoftOrbitBackdrop()}
+          <div
+            className={`relative z-10 flex ${
+              forceDesktopWidth
+                ? 'flex-row items-center'
+                : 'flex-col lg:flex-row lg:items-center'
+            } gap-4`}
+          >
+            {leftMod && (
+              <div className="flex-1 min-w-0">{renderInterestModule(leftMod, 0, true)}</div>
+            )}
+            <div
+              className={`${
+                forceDesktopWidth
+                  ? 'w-[256px] order-none'
+                  : 'w-full lg:w-[256px] -order-1 lg:order-none'
+              } shrink-0 mx-auto`}
+            >
+              {renderSoftOrbitCore()}
+            </div>
+            {rightMod && (
+              <div className="flex-1 min-w-0">{renderInterestModule(rightMod, 1, true)}</div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // 2. Hero Top + 2-Column Matrix Layout
+    if (state.layoutMode === 'hero') {
+      return (
+        <div className="space-y-4">
+          {renderIdentityCardBox(true)}
+          <div
+            className={`grid ${
+              forceDesktopWidth ? 'grid-cols-2' : 'grid-cols-1 md:grid-cols-2'
+            } gap-4`}
+          >
+            {activeModules.map((mod, idx) => renderInterestModule(mod, idx, false))}
+          </div>
+        </div>
+      );
+    }
+
+    // 3. Dossier Two-Column Agent Split Layout
+    return (
+      <div
+        className={`flex ${
+          forceDesktopWidth ? 'flex-row items-start' : 'flex-col lg:flex-row lg:items-start'
+        } gap-4`}
+      >
+        <div className={`${forceDesktopWidth ? 'w-[270px]' : 'w-full lg:w-[270px]'} shrink-0 space-y-4`}>
+          {renderIdentityCardBox(false)}
+          {renderBottomSection('contact')}
+        </div>
+        <div className="flex-1 min-w-0 space-y-4">
+          <div
+            className={`grid ${
+              forceDesktopWidth ? 'grid-cols-2' : 'grid-cols-1 md:grid-cols-2'
+            } gap-3.5`}
+          >
+            {activeModules.map((mod, idx) => renderInterestModule(mod, idx, false))}
+          </div>
+          {state.bottomOrder
+            .filter((k) => k !== 'contact')
+            .map((k) => renderBottomSection(k))}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div
+      ref={cardRef}
+      style={forceDesktopWidth ? { width: '940px' } : undefined}
+      className={`relative overflow-hidden p-5 sm:p-7 transition-colors duration-300 ${
+        t.rootBg
+      } ${t.outerBorder} ${
+        state.theme === 'endfield' || state.theme === 'phantom'
+          ? 'rounded-none'
+          : 'rounded-[32px]'
+      }`}
+    >
+      {/* Background Decorative Watermark */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute -right-6 top-12 text-6xl sm:text-7xl font-black font-tech tracking-tighter opacity-[0.04] -rotate-6 whitespace-nowrap"
+      >
+        {t.watermarkText}
+      </div>
+      {state.theme === 'schale' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 schale-dot-overlay opacity-40"
+        />
+      )}
+
+      {/* Top Header Bar: "星結帖 ホシムスビ·扩列卡" + Bespoke BrandLogo */}
+      <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-current/12">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {state.theme === 'zzz' && (
+            <span className="px-2 py-0.5 rounded-full bg-[#D8FA00] text-[#111215] text-[10.5px] font-black whitespace-nowrap shrink-0">
+              INTER-KNOT
+            </span>
+          )}
+          {state.theme === 'avemujica' && (
+            <span className="text-[#C9A66B] text-base shrink-0">☾</span>
+          )}
+          {state.theme === 'bandori' && (
+            <span className="text-[#FF3B7F] text-base shrink-0">★</span>
+          )}
+          {state.theme === 'endfield' && (
+            <span className="w-3 h-5 bg-[#FFE600] border border-[#141519] inline-block shrink-0" />
+          )}
+          {state.theme === 'phantom' && (
+            <span className="px-2 py-0.5 bg-[#E60012] text-white text-[11px] font-black -skew-x-12 border border-white whitespace-nowrap shrink-0">
+              ★ CALLING CARD
+            </span>
+          )}
+          {state.theme === 'astral' && (
+            <span className="text-[#E5C384] text-base shrink-0">✦</span>
+          )}
+          {state.theme === 'schale' && (
+            <span className="px-2 py-0.5 rounded-md bg-[#10A8FF] text-white text-[11px] font-black schale-skew-badge whitespace-nowrap shrink-0">
+              <span className="whitespace-nowrap">SCHALE ID</span>
+            </span>
+          )}
+          <div className="min-w-0">
+            <div className={`text-sm sm:text-base font-black tracking-wide whitespace-nowrap ${t.textPrimary}`}>
+              星結帖 ホシムスビ·扩列卡
+            </div>
+            <div className={`text-[10px] font-mono-tech tracking-widest whitespace-nowrap ${t.textMuted}`}>
+              {t.topCode}
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Custom Japanese Brand Name & Logo */}
+        <BrandLogo theme={state.theme} variant="card" />
+      </header>
+
+      {/* Main Content Stage */}
+      <div className="relative z-10 space-y-4">
+        {renderMainStage()}
+
+        {/* Bottom Ordered Sections */}
+        {state.layoutMode !== 'dossier' && (
+          <div className="space-y-3.5 pt-1">
+            {state.bottomOrder.map((secKey) => renderBottomSection(secKey))}
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Footer Signature */}
+      <footer className="relative z-10 mt-5 pt-3 border-t border-current/10 flex items-center justify-between gap-2 text-[10px] font-mono-tech opacity-60">
+        <span className="whitespace-nowrap">星結帖 ホシムスビ·扩列卡 // HOSHIMUSUBI</span>
+        <span className="whitespace-nowrap">
+          {state.nickname.trim() ? `@${state.nickname.trim()}` : 'READY FOR CONNECTION'}
+        </span>
+      </footer>
+    </div>
+  );
+};

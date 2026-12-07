@@ -1,0 +1,18 @@
+services:
+  friend-request-card:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${IMAGE_NAME:-friend-request-card}:${IMAGE_TAG:-latest}
+    container_name: ${CONTAINER_NAME:-friend-request-card}
+    restart: unless-stopped
+    ports:
+      - "${BIND_HOST:-0.0.0.0}:${APP_PORT:-8080}:80"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s

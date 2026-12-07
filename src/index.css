@@ -1,0 +1,246 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-tech: 'Chakra Petch', 'Noto Sans SC', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --font-serif: 'Cinzel', 'Noto Serif SC', serif;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #0b0d13;
+    color: #f3f4f6;
+    overflow-x: hidden;
+  }
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* ==========================================================================
+   DESIGN SYSTEM PARSED FROM 6 FLAGSHIP ACG WEBSITES
+   1. ENDFIELD (endfield.hypergryph.com) — Swiss Tactical Industrial FUI
+   2. PHANTOM / ZZZ (persona5.jp + zzz.mihoyo.com) — Crimson/Acid Street Pop
+   3. ASTRAL (sr.mihoyo.com) — Deep Space Opera & Champagne Gold Filigree
+   4. SCHALE / BANDORI (bluearchive.jp + bang-dream.com) — Skewed Translucent Pop
+   ========================================================================== */
+
+/* 1. ENDFIELD TACTICAL PATTERNS */
+.bg-endfield-grid {
+  background-color: #eff1f5;
+  background-image:
+    linear-gradient(to right, rgba(20, 22, 28, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 22, 28, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.endfield-hazard-stripe {
+  background: repeating-linear-gradient(
+    -45deg,
+    #ffe600,
+    #ffe600 8px,
+    #141519 8px,
+    #141519 16px
+  );
+}
+
+.endfield-chamfer {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 14px) 0,
+    100% 14px,
+    100% 100%,
+    14px 100%,
+    0 calc(100% - 14px)
+  );
+}
+
+.endfield-chamfer-sm {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 8px) 0,
+    100% 8px,
+    100% 100%,
+    0 100%
+  );
+}
+
+/* 2. PERSONA 5 x ZENLESS ZONE ZERO STREET POP PATTERNS */
+.bg-phantom-halftone {
+  background-color: #0d0d10;
+  background-image:
+    radial-gradient(rgba(230, 0, 18, 0.22) 1.35px, transparent 1.35px),
+    radial-gradient(rgba(216, 250, 0, 0.08) 1.2px, #0d0d10 1.2px);
+  background-size: 16px 16px;
+  background-position: 0 0, 8px 8px;
+}
+
+.phantom-hazard-tape {
+  background: repeating-linear-gradient(
+    -55deg,
+    #d8fa00,
+    #d8fa00 10px,
+    #111115 10px,
+    #111115 20px
+  );
+}
+
+.phantom-red-slash {
+  background: linear-gradient(135deg, #e60012 0%, #b8000e 100%);
+}
+
+.phantom-panel-shadow {
+  box-shadow: 5px 5px 0px #e60012;
+}
+
+.phantom-acid-shadow {
+  box-shadow: 5px 5px 0px #d8fa00;
+}
+
+/* 3. HONKAI: STAR RAIL ASTRAL EXPRESS PATTERNS */
+.bg-astral-cosmos {
+  background:
+    radial-gradient(circle at 50% 22%, rgba(92, 225, 230, 0.14) 0%, transparent 48%),
+    radial-gradient(circle at 85% 12%, rgba(229, 195, 132, 0.16) 0%, transparent 40%),
+    radial-gradient(circle at 12% 82%, rgba(99, 102, 241, 0.16) 0%, transparent 45%),
+    linear-gradient(165deg, #090d1c 0%, #111833 48%, #0b1023 100%);
+}
+
+.astral-gold-border {
+  border: 1px solid rgba(229, 195, 132, 0.38);
+  box-shadow:
+    inset 0 0 0 1px rgba(229, 195, 132, 0.1),
+    0 10px 30px -10px rgba(0, 0, 0, 0.65);
+}
+
+.astral-shimmer-text {
+  background: linear-gradient(120deg, #f8e4b8 0%, #d9b06a 50%, #fff2d6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* 4. BLUE ARCHIVE x BANG DREAM TRANSLUCENT STAGE PATTERNS */
+.bg-schale-sky {
+  background:
+    radial-gradient(circle at 12% 15%, rgba(18, 168, 255, 0.18) 0%, transparent 42%),
+    radial-gradient(circle at 88% 20%, rgba(255, 94, 154, 0.15) 0%, transparent 40%),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(18, 168, 255, 0.03) 0px,
+      rgba(18, 168, 255, 0.03) 12px,
+      transparent 12px,
+      transparent 24px
+    ),
+    linear-gradient(180deg, #eef8ff 0%, #f8fbff 50%, #eef6ff 100%);
+}
+
+.schale-dot-overlay {
+  background-image: radial-gradient(rgba(18, 168, 255, 0.16) 1.25px, transparent 1.25px);
+  background-size: 14px 14px;
+}
+
+.schale-skew-badge {
+  transform: skewX(-12deg);
+}
+.schale-skew-badge > * {
+  transform: skewX(12deg);
+}
+
+/* 5. ZENLESS ZONE ZERO (zzz.mihoyo.com) — RETRO CRT & INTER-KNOT STREET TECH */
+.bg-zzz-crt {
+  background-color: #121317;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(216, 250, 0, 0.11) 0%, transparent 38%),
+    radial-gradient(circle at 88% 85%, rgba(255, 85, 0, 0.12) 0%, transparent 40%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.022) 0px,
+      rgba(255, 255, 255, 0.022) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+}
+
+.zzz-caution-bar {
+  background: repeating-linear-gradient(
+    -45deg,
+    #ff5500,
+    #ff5500 9px,
+    #18191e 9px,
+    #18191e 18px
+  );
+}
+
+/* 6. BANG DREAM! (bang-dream.com) — STARLIGHT POP STAGE & MUSICAL STAFF */
+.bg-bandori-stage {
+  background-color: #fff9fb;
+  background-image:
+    radial-gradient(circle at 15% 14%, rgba(255, 59, 127, 0.13) 0%, transparent 40%),
+    radial-gradient(circle at 86% 18%, rgba(255, 184, 0, 0.14) 0%, transparent 38%),
+    radial-gradient(circle at 80% 85%, rgba(35, 181, 255, 0.12) 0%, transparent 42%),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0px,
+      transparent 23px,
+      rgba(255, 59, 127, 0.065) 23px,
+      rgba(255, 59, 127, 0.065) 24px
+    );
+}
+
+/* 7. AVE MUJICA (anime.bang-dream.com/avemujica/) — GOTHIC MASQUERADE SYMPHONY */
+.bg-avemujica-theatre {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(159, 18, 57, 0.24) 0%, transparent 50%),
+    radial-gradient(circle at 15% 80%, rgba(109, 40, 217, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 88% 75%, rgba(201, 166, 107, 0.12) 0%, transparent 40%),
+    linear-gradient(168deg, #08050c 0%, #140a1c 48%, #09060e 100%);
+}
+
+.avemujica-ornate-border {
+  border: 1px solid rgba(201, 166, 107, 0.38);
+  box-shadow:
+    inset 0 0 0 1px rgba(159, 18, 57, 0.22),
+    0 12px 32px -10px rgba(0, 0, 0, 0.72);
+}
+
+/* Font utility helpers */
+.font-tech {
+  font-family: var(--font-tech);
+}
+.font-mono-tech {
+  font-family: var(--font-mono);
+}
+.font-astral {
+  font-family: var(--font-serif);
+}
+
+/* Smooth subtle animations */
+@keyframes pulse-ring {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 3.6s ease-in-out infinite;
+}
