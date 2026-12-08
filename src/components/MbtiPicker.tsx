@@ -101,7 +101,7 @@ export const MbtiPicker: React.FC<MbtiPickerProps> = ({ value, onChange }) => {
       </div>
 
       {/* 4 vertical dual-half columns matching Figure 1 */}
-      <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
+      <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
         {DIMENSIONS.map((dim) => {
           const selected = value[dim.index];
           const topActive = selected === dim.top.code;
@@ -116,21 +116,21 @@ export const MbtiPicker: React.FC<MbtiPickerProps> = ({ value, onChange }) => {
               <button
                 type="button"
                 onClick={() => handleToggle(dim.index, dim.top.code)}
-                className={`py-3 px-1.5 flex items-center justify-center gap-1.5 transition-all duration-150 border-b border-black/30 cursor-pointer ${
+                className={`py-2.5 sm:py-3 px-1 sm:px-1.5 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-all duration-150 border-b border-black/30 cursor-pointer ${
                   topActive
                     ? 'bg-[#102a3c] text-[#2ca4ff] shadow-[inset_0_0_12px_rgba(44,164,255,0.18)]'
                     : 'bg-[#27282d] hover:bg-[#2f3037] text-zinc-300'
                 }`}
               >
                 <span
-                  className={`font-mono-tech text-base font-bold ${
+                  className={`font-mono-tech text-sm sm:text-base font-bold ${
                     topActive ? 'text-[#2ca4ff]' : 'text-white'
                   }`}
                 >
                   {dim.top.code}
                 </span>
                 <span
-                  className={`text-xs font-medium ${
+                  className={`text-[11px] sm:text-xs font-medium whitespace-nowrap ${
                     topActive ? 'text-[#2ca4ff]' : 'text-zinc-400'
                   }`}
                 >
@@ -142,21 +142,21 @@ export const MbtiPicker: React.FC<MbtiPickerProps> = ({ value, onChange }) => {
               <button
                 type="button"
                 onClick={() => handleToggle(dim.index, dim.bottom.code)}
-                className={`py-3 px-1.5 flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer ${
+                className={`py-2.5 sm:py-3 px-1 sm:px-1.5 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-all duration-150 cursor-pointer ${
                   bottomActive
                     ? 'bg-[#102a3c] text-[#2ca4ff] shadow-[inset_0_0_12px_rgba(44,164,255,0.18)]'
                     : 'bg-[#27282d] hover:bg-[#2f3037] text-zinc-300'
                 }`}
               >
                 <span
-                  className={`font-mono-tech text-base font-bold ${
+                  className={`font-mono-tech text-sm sm:text-base font-bold ${
                     bottomActive ? 'text-[#2ca4ff]' : 'text-white'
                   }`}
                 >
                   {dim.bottom.code}
                 </span>
                 <span
-                  className={`text-xs font-medium ${
+                  className={`text-[11px] sm:text-xs font-medium whitespace-nowrap ${
                     bottomActive ? 'text-[#2ca4ff]' : 'text-zinc-400'
                   }`}
                 >

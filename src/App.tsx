@@ -1,44 +1,120 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { domToPng } from 'modern-screenshot';
 import {
   AlertCircle,
   CheckCircle2,
+  Columns2,
   Download,
   Edit3,
   Eye,
+  GripVertical,
   Loader2,
+  Maximize2,
+  Minimize2,
   Monitor,
+  PanelLeftClose,
+  PanelLeftOpen,
   Smartphone,
-  Sparkles,
   X,
 } from 'lucide-react';
-import { FriendCardState } from './types/card';
-import { createDemoState, createInitialState, THEME_METAS } from './data/presets';
+import { ContactInfo, FriendCardState } from './types/card';
+import { createInitialState, THEME_METAS } from './data/presets';
 import { validateCardState } from './utils/validation';
 import { EditorPanel } from './components/EditorPanel';
 import { CardCanvas } from './components/CardCanvas';
 import { BrandLogo } from './components/BrandLogo';
+import { ScaledPreviewStage } from './components/ScaledPreviewStage';
 
 const STORAGE_KEY = 'acg_friend_request_card_v3';
+const SPLIT_WIDTH_KEY = 'acg_friend_card_split_width';
+const DEFAULT_LEFT_WIDTH = 500;
+const MIN_LEFT_WIDTH = 350;
+
+type DesktopViewMode = 'split' | 'form' | 'canvas';
+
+function migrateLoadedState(raw: unknown): FriendCardState | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const parsed = raw as FriendCardState & {
+    contact?: Partial<ContactInfo> & {
+      platform?: string;
+      account?: string;
+      secondAccount?: string;
+    };
+  };
+  if (!parsed.modules || !parsed.ips) return null;
+
+  if (parsed.gender !== '男' && parsed.gender !== '女') {
+    parsed.gender = '';
+  }
+  if (!Array.isArray(parsed.photos)) {
+    parsed.photos = [];
+  }
+  if (!Array.isArray(parsed.bottomOrder)) {
+    parsed.bottomOrder = ['photos', 'thunder', 'supplement', 'contact'];
+  } else if (!parsed.bottomOrder.includes('photos')) {
+    parsed.bottomOrder = ['photos', ...parsed.bottomOrder];
+  }
+
+  // Clean up deprecated local `/presets/*` image URLs from older saved states
+  if (typeof parsed.avatar === 'string' && parsed.avatar.startsWith('/presets/')) {
+    parsed.avatar = '';
+  }
+  parsed.photos = parsed.photos.filter(
+    (p) => p && typeof p.image === 'string' && !p.image.startsWith('/presets/')
+  );
+  (['watch', 'listen', 'oshi', 'play'] as const).forEach((key) => {
+    const mod = parsed.modules[key];
+    if (mod && Array.isArray(mod.items)) {
+      mod.items = mod.items.filter(
+        (it) => it && typeof it.image === 'string' && !it.image.startsWith('/presets/')
+      );
+    }
+  });
+
+  // Migrate legacy module subtitle "ANIME & ESPORTS" -> "ANIME"
+  if (
+    parsed.modules.watch &&
+    (parsed.modules.watch.enLabel === 'ANIME & ESPORTS' ||
+      parsed.modules.watch.enLabel === 'ANIME & ESPRTS // WATCH')
+  ) {
+    parsed.modules.watch.enLabel = 'ANIME';
+  }
+
+  // Migrate legacy contact schema -> { qq, wechat, note, qrCode }
+  const c = parsed.contact || {};
+  let qq = typeof c.qq === 'string' ? c.qq : '';
+  let wechat = typeof c.wechat === 'string' ? c.wechat : '';
+  let note = typeof c.note === 'string' ? c.note : '';
+  const qrCode = typeof c.qrCode === 'string' ? c.qrCode : '';
+
+  if (!qq && !wechat && typeof c.account === 'string' && c.account.trim()) {
+    if (c.platform === '微信') {
+      wechat = c.account.trim();
+    } else {
+      qq = c.account.trim();
+    }
+  }
+  if (typeof c.secondAccount === 'string' && c.secondAccount.trim()) {
+    const sec = c.secondAccount.trim();
+    const wxMatch = /^(?:WX|微信|WeChat)\s*[:：]\s*(.+)$/i.exec(sec);
+    if (wxMatch && !wechat) {
+      wechat = wxMatch[1].trim();
+    } else if (!note) {
+      note = sec;
+    }
+  }
+
+  parsed.contact = { qq, wechat, note, qrCode };
+  return parsed;
+}
 
 export const App: React.FC = () => {
   const [state, setState] = useState<FriendCardState>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved) as FriendCardState;
-        if (parsed && parsed.modules && parsed.ips) {
-          if (parsed.gender !== '男' && parsed.gender !== '女') {
-            parsed.gender = '';
-          }
-          if (!Array.isArray(parsed.photos)) {
-            parsed.photos = [];
-          }
-          if (!parsed.bottomOrder.includes('photos')) {
-            parsed.bottomOrder = ['photos', ...parsed.bottomOrder];
-          }
-          return parsed;
-        }
+        const migrated = migrateLoadedState(JSON.parse(saved));
+        if (migrated) return migrated;
       }
     } catch {
       // ignore corrupted storage
@@ -47,12 +123,30 @@ export const App: React.FC = () => {
   });
 
   const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('edit');
-  const [exportFormat, setExportFormat] = useState<'poster' | 'mobile'>('poster');
+  const [desktopView, setDesktopView] = useState<DesktopViewMode>('split');
+  const [leftWidth, setLeftWidth] = useState<number>(() => {
+    try {
+      const savedW = Number(localStorage.getItem(SPLIT_WIDTH_KEY));
+      if (savedW >= MIN_LEFT_WIDTH && savedW <= 960) return savedW;
+    } catch {
+      // ignore
+    }
+    return DEFAULT_LEFT_WIDTH;
+  });
+  const [isDraggingSplit, setIsDraggingSplit] = useState(false);
+
+  const [exportFormat, setExportFormat] = useState<'poster' | 'mobile'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 640 ? 'mobile' : 'poster'
+  );
+  const [fitToScreen, setFitToScreen] = useState(false);
   const [validationAttempted, setValidationAttempted] = useState(false);
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [exportedUrl, setExportedUrl] = useState<string | null>(null);
 
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
+  const editorPaneRef = useRef<HTMLDivElement | null>(null);
+  const previewPaneRef = useRef<HTMLDivElement | null>(null);
   const posterExportRef = useRef<HTMLDivElement | null>(null);
   const mobileExportRef = useRef<HTMLDivElement | null>(null);
 
@@ -64,6 +158,41 @@ export const App: React.FC = () => {
     }
   }, [state]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(SPLIT_WIDTH_KEY, String(Math.round(leftWidth)));
+    } catch {
+      // ignore
+    }
+  }, [leftWidth]);
+
+  // Pointer drag handler for dynamic split-pane resizer
+  const handleStartResize = useCallback((e: React.PointerEvent) => {
+    e.preventDefault();
+    setIsDraggingSplit(true);
+
+    const onMove = (ev: PointerEvent) => {
+      const container = splitContainerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      const maxLeft = Math.max(MIN_LEFT_WIDTH, Math.min(960, rect.width - 380));
+      const nextWidth = Math.min(
+        maxLeft,
+        Math.max(MIN_LEFT_WIDTH, ev.clientX - rect.left)
+      );
+      setLeftWidth(nextWidth);
+    };
+
+    const onUp = () => {
+      setIsDraggingSplit(false);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  }, []);
+
   const allErrors = useMemo(() => validateCardState(state), [state]);
   const activeErrors = validationAttempted ? allErrors : [];
 
@@ -71,10 +200,17 @@ export const App: React.FC = () => {
     setState((prev) => ({ ...prev, ...patch }));
   };
 
-  const handleFillDemo = () => {
-    setState(createDemoState(state.theme));
-    setValidationAttempted(false);
-    setShowErrorModal(false);
+  const handleSwitchExportFormat = (fmt: 'poster' | 'mobile') => {
+    if (fmt === exportFormat) return;
+    setExportFormat(fmt);
+    if (previewPaneRef.current && previewPaneRef.current.scrollTop > 40) {
+      previewPaneRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleSwitchMobileTab = (tab: 'edit' | 'preview') => {
+    setMobileTab(tab);
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
   const handleResetEmpty = () => {
@@ -88,6 +224,9 @@ export const App: React.FC = () => {
   const jumpToSection = (sectionId: string) => {
     setShowErrorModal(false);
     setMobileTab('edit');
+    if (desktopView === 'canvas') {
+      setDesktopView('split');
+    }
     requestAnimationFrame(() => {
       const el = document.getElementById(sectionId);
       if (el) {
@@ -109,7 +248,6 @@ export const App: React.FC = () => {
 
     setIsExporting(true);
     try {
-      // Wait for fonts & decoded images before snapshot
       if (document.fonts?.ready) {
         await document.fonts.ready;
       }
@@ -126,16 +264,16 @@ export const App: React.FC = () => {
       );
 
       const dataUrl = await domToPng(targetNode, {
-        scale: 2,
+        scale: exportFormat === 'mobile' ? 2.5 : 2,
         quality: 1,
       });
 
       setExportedUrl(dataUrl);
 
-      // Trigger direct file download
       const safeName = (state.nickname.trim() || '扩列卡').replace(/[\\/:*?"<>|]/g, '_');
+      const modeTag = exportFormat === 'mobile' ? '手机长图' : '海报版';
       const link = document.createElement('a');
-      link.download = `星結帖_${safeName}_${state.theme}.png`;
+      link.download = `星結帖_${safeName}_${modeTag}_${state.theme}.png`;
       link.href = dataUrl;
       document.body.appendChild(link);
       link.click();
@@ -148,21 +286,54 @@ export const App: React.FC = () => {
     }
   };
 
+  const showLeftDesktop = desktopView === 'split' || desktopView === 'form';
+  const showRightDesktop = desktopView === 'split' || desktopView === 'canvas';
+
   return (
-    <div className="min-h-screen bg-[#090b10] text-zinc-100 flex flex-col">
+    <div
+      className={`min-h-screen xl:h-screen xl:overflow-hidden bg-[#090b10] text-zinc-100 flex flex-col ${
+        isDraggingSplit ? 'select-none cursor-col-resize' : ''
+      }`}
+    >
       {/* Top Sticky Command Bar */}
-      <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#0c0e15]/88 border-b border-white/10">
-        <div className="max-w-[1640px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
-          {/* Left Brand */}
-          <div className="flex items-center gap-3 min-w-0">
-            <BrandLogo variant="navbar" />
-            <div className="hidden sm:block h-5 w-px bg-white/12" />
+      <header className="sticky top-0 z-40 shrink-0 backdrop-blur-xl bg-[#0c0e15]/90 border-b border-white/10">
+        <div className="max-w-[1720px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
+          {/* Left Brand + Quick Top-Left Sidebar Collapse/Expand Button */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() =>
+                setDesktopView((v) => (v === 'canvas' ? 'split' : v === 'split' ? 'form' : 'split'))
+              }
+              title={
+                desktopView === 'split'
+                  ? '展开宽屏表单（专注填写）'
+                  : '恢复左右分栏同屏'
+              }
+              className="hidden xl:inline-flex p-2 rounded-xl bg-white/5 hover:bg-white/12 border border-white/10 text-zinc-300 hover:text-white transition cursor-pointer"
+            >
+              {desktopView === 'form' ? (
+                <Columns2 className="w-4 h-4 text-sky-400" />
+              ) : desktopView === 'canvas' ? (
+                <PanelLeftOpen className="w-4 h-4 text-amber-400" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
+
+            <div className="sm:hidden">
+              <BrandLogo variant="navbar" compact />
+            </div>
+            <div className="hidden sm:block">
+              <BrandLogo variant="navbar" />
+            </div>
+            <div className="hidden md:block h-5 w-px bg-white/12" />
             <p className="hidden md:block text-xs font-bold text-zinc-300 truncate">
               星結帖 ホシムスビ·扩列卡
             </p>
           </div>
 
-          {/* Center Quick Theme Switcher (Wide Desktop) */}
+          {/* Center Quick Theme Switcher (Ultra-Wide Desktop) */}
           <div className="hidden 2xl:flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10 shrink-0">
             {THEME_METAS.map((t) => {
               const active = state.theme === t.id;
@@ -187,35 +358,58 @@ export const App: React.FC = () => {
             })}
           </div>
 
-          {/* Right Actions: Export Mode + Export Button */}
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Export Aspect Mode Switch */}
-            <div className="hidden sm:inline-flex rounded-xl bg-white/6 p-0.5 border border-white/10">
+          {/* Right Actions: Workspace View Switcher (Form / Split / Canvas) + Export CTA */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            {/* Desktop Workspace View Switcher with Gliding Pill */}
+            <div className="hidden xl:inline-grid grid-cols-3 relative rounded-xl bg-white/6 p-0.5 border border-white/10 select-none">
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc((100%-4px)/3)] rounded-lg bg-sky-500 shadow-[0_2px_10px_rgba(14,165,233,0.35)] transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  desktopView === 'form'
+                    ? 'translate-x-0'
+                    : desktopView === 'split'
+                      ? 'translate-x-full'
+                      : 'translate-x-[200%]'
+                }`}
+              />
               <button
                 type="button"
-                onClick={() => setExportFormat('poster')}
-                title="导出四象限环绕高清横幅海报"
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
-                  exportFormat === 'poster'
-                    ? 'bg-sky-500 text-white'
+                onClick={() => setDesktopView('form')}
+                title="展开全宽表单，宽松填写信息"
+                className={`relative z-10 w-[96px] py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-200 cursor-pointer whitespace-nowrap ${
+                  desktopView === 'form'
+                    ? 'text-white'
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                <Monitor className="w-3.5 h-3.5" />
-                海报版
+                <Edit3 className="w-3.5 h-3.5 shrink-0" />
+                <span>填写表单</span>
               </button>
               <button
                 type="button"
-                onClick={() => setExportFormat('mobile')}
-                title="导出手机竖版长图"
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
-                  exportFormat === 'mobile'
-                    ? 'bg-sky-500 text-white'
+                onClick={() => setDesktopView('split')}
+                title="左右分栏同屏编辑与实时预览（可拖动中间分隔线）"
+                className={`relative z-10 w-[96px] py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-200 cursor-pointer whitespace-nowrap ${
+                  desktopView === 'split'
+                    ? 'text-white'
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                <Smartphone className="w-3.5 h-3.5" />
-                手机长图
+                <Columns2 className="w-3.5 h-3.5 shrink-0" />
+                <span>分栏同屏</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDesktopView('canvas')}
+                title="全屏沉浸浏览扩列卡画布"
+                className={`relative z-10 w-[96px] py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-200 cursor-pointer whitespace-nowrap ${
+                  desktopView === 'canvas'
+                    ? 'text-white'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5 shrink-0" />
+                <span>扩列卡画布</span>
               </button>
             </div>
 
@@ -223,28 +417,28 @@ export const App: React.FC = () => {
               type="button"
               disabled={isExporting}
               onClick={handleExport}
-              className="px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-amber-400 via-yellow-300 to-lime-300 hover:brightness-105 text-black shadow-[0_0_24px_rgba(250,204,21,0.3)] flex items-center gap-1.5 transition cursor-pointer disabled:opacity-60"
+              className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-amber-400 via-yellow-300 to-lime-300 hover:brightness-105 text-black shadow-[0_0_24px_rgba(250,204,21,0.28)] flex items-center gap-1.5 transition cursor-pointer disabled:opacity-60 whitespace-nowrap"
             >
               {isExporting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  渲染成图中...
+                  <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" />
+                  <span>成图中...</span>
                 </>
               ) : (
                 <>
-                  <Download className="w-4 h-4" />
-                  <span>一键导出扩列卡</span>
+                  <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <span>导出扩列卡</span>
                 </>
               )}
             </button>
           </div>
         </div>
 
-        {/* Mobile View Tab Bar (< xl) */}
+        {/* Mobile/Tablet View Tab Bar (< xl) */}
         <div className="xl:hidden border-t border-white/8 px-3 py-2 flex items-center gap-2 bg-[#0e1018]">
           <button
             type="button"
-            onClick={() => setMobileTab('edit')}
+            onClick={() => handleSwitchMobileTab('edit')}
             className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
               mobileTab === 'edit'
                 ? 'bg-sky-500 text-white shadow-sm'
@@ -252,7 +446,7 @@ export const App: React.FC = () => {
             }`}
           >
             <Edit3 className="w-3.5 h-3.5" />
-            编辑扩列信息
+            <span>填写表单</span>
             {validationAttempted && allErrors.length > 0 && (
               <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px]">
                 {allErrors.length}
@@ -261,7 +455,7 @@ export const App: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setMobileTab('preview')}
+            onClick={() => handleSwitchMobileTab('preview')}
             className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
               mobileTab === 'preview'
                 ? 'bg-amber-400 text-black shadow-sm'
@@ -269,117 +463,216 @@ export const App: React.FC = () => {
             }`}
           >
             <Eye className="w-3.5 h-3.5" />
-            实时卡面预览
+            <span>扩列卡画布</span>
           </button>
         </div>
       </header>
 
-      {/* Main Workspace Split View */}
-      <main className="flex-1 max-w-[1640px] w-full mx-auto px-3 sm:px-6 py-5">
-        <div className="flex flex-col xl:flex-row items-start gap-6">
-          {/* Left Column: Form Editor */}
+      {/* Main Workspace — Resizable Split View / Full Form / Full Canvas */}
+      <main className="flex-1 min-h-0 max-w-[1720px] w-full mx-auto px-3 sm:px-6 py-4 xl:py-0">
+        <div
+          ref={splitContainerRef}
+          className="flex flex-col xl:flex-row xl:h-full items-start xl:items-stretch"
+        >
+          {/* Left Pane: Form Editor */}
           <div
-            className={`w-full xl:w-[500px] shrink-0 ${
-              mobileTab === 'preview' ? 'hidden xl:block' : 'block'
+            ref={editorPaneRef}
+            style={
+              desktopView === 'split'
+                ? ({ '--left-pane-w': `${leftWidth}px` } as React.CSSProperties)
+                : undefined
+            }
+            className={`w-full shrink-0 xl:h-full xl:overflow-y-auto xl:[scrollbar-gutter:stable] xl:py-5 overscroll-contain ${
+              mobileTab === 'preview' ? 'hidden' : 'block'
+            } ${
+              !showLeftDesktop
+                ? 'xl:hidden'
+                : desktopView === 'form'
+                  ? 'xl:block xl:w-full'
+                  : 'xl:block xl:w-[var(--left-pane-w)] xl:pr-3'
             }`}
           >
-            {/* Validation status bar */}
-            {validationAttempted && allErrors.length > 0 && (
-              <div className="mb-4 rounded-2xl bg-rose-500/12 border border-rose-500/40 p-3.5 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-rose-300 flex items-center gap-1.5">
-                    <AlertCircle className="w-4 h-4" />
-                    还有 {allErrors.length} 项必填内容待完善后即可导出：
-                  </span>
+            <div className={desktopView === 'form' ? 'max-w-[980px] mx-auto' : ''}>
+              {validationAttempted && allErrors.length > 0 && (
+                <div className="mb-4 rounded-2xl bg-rose-500/12 border border-rose-500/40 p-3.5 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-rose-300 flex items-center gap-1.5">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      还有 {allErrors.length} 项必填内容待完善后即可导出：
+                    </span>
+                  </div>
+                  <ul className="text-[11px] text-rose-200/90 space-y-1 pl-5 list-disc">
+                    {allErrors.map((err, i) => (
+                      <li
+                        key={i}
+                        onClick={() => jumpToSection(err.sectionId)}
+                        className="cursor-pointer hover:underline"
+                      >
+                        {err.message}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <ul className="text-[11px] text-rose-200/90 space-y-1 pl-5 list-disc">
-                  {allErrors.map((err, i) => (
-                    <li
-                      key={i}
-                      onClick={() => jumpToSection(err.sectionId)}
-                      className="cursor-pointer hover:underline"
-                    >
-                      {err.message}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+              )}
 
-            <EditorPanel
-              state={state}
-              onChange={updateState}
-              errors={activeErrors}
-              onFillDemo={handleFillDemo}
-              onResetEmpty={handleResetEmpty}
-            />
+              <EditorPanel
+                state={state}
+                onChange={updateState}
+                errors={activeErrors}
+                onResetEmpty={handleResetEmpty}
+                wideMode={desktopView === 'form' || leftWidth >= 660}
+              />
+            </div>
           </div>
 
-          {/* Right Column: Live Interactive Card Preview */}
+          {/* Interactive Draggable Resizer Divider Line (Desktop Split Mode) */}
+          {desktopView === 'split' && (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="拖动调整左右分栏宽度（双击恢复默认比例）"
+              title="左右拖动调整比例 · 双击恢复默认宽度"
+              onPointerDown={handleStartResize}
+              onDoubleClick={() => setLeftWidth(DEFAULT_LEFT_WIDTH)}
+              className="hidden xl:flex w-4 shrink-0 cursor-col-resize items-center justify-center group relative select-none"
+            >
+              {/* Continuous Full-Height Vertical Guide Line */}
+              <div
+                className={`w-[2px] h-full transition-colors duration-150 ${
+                  isDraggingSplit
+                    ? 'bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.8)]'
+                    : 'bg-white/10 group-hover:bg-sky-400/80'
+                }`}
+              />
+              {/* Center Pill Grip Handle */}
+              <div
+                className={`absolute w-4 h-11 rounded-full border flex items-center justify-center transition-all ${
+                  isDraggingSplit
+                    ? 'bg-sky-500 border-sky-300 text-white scale-105 shadow-lg'
+                    : 'bg-[#161923] border-white/15 text-zinc-400 group-hover:border-sky-400/70 group-hover:text-sky-300'
+                }`}
+              >
+                <GripVertical className="w-3 h-3" />
+              </div>
+            </div>
+          )}
+
+          {/* Right Pane: Live Interactive Card Preview Stage */}
           <div
-            className={`flex-1 min-w-0 w-full xl:sticky xl:top-22 ${
-              mobileTab === 'edit' ? 'hidden xl:block' : 'block'
+            ref={previewPaneRef}
+            className={`flex-1 min-w-0 w-full xl:h-full xl:overflow-y-auto xl:[scrollbar-gutter:stable] xl:py-5 overscroll-contain ${
+              mobileTab === 'edit' ? 'hidden' : 'block'
+            } ${
+              !showRightDesktop
+                ? 'xl:hidden'
+                : desktopView === 'split'
+                  ? 'xl:block xl:pl-3'
+                  : 'xl:block'
             }`}
           >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                <span className="text-xs font-bold text-zinc-300">
-                  实时扩列卡渲染画布
+            {/* Zero-Shift Preview Control Bar with Gliding Segmented Pill */}
+            <div className="mb-3.5 rounded-2xl bg-[#12151e] border border-white/10 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 max-w-[1040px] mx-auto">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
+                <span className="text-xs font-bold text-zinc-200 whitespace-nowrap">
+                  实时渲染画布
                 </span>
-                <span className="text-[11px] font-mono-tech text-zinc-500">
-                  ({allErrors.length === 0 ? '必填校验已就绪' : `待完善 ${allErrors.length} 项必填`})
+                <span className="text-[11px] font-mono-tech text-zinc-400 truncate">
+                  · {exportFormat === 'poster' ? '横版环绕海报 (1880px)' : '竖版手机长图 (1050px)'}
                 </span>
               </div>
 
-              {/* Mobile Export Format Switcher */}
-              <div className="flex sm:hidden items-center gap-1 bg-white/6 p-0.5 rounded-lg border border-white/10">
+              <div className="flex items-center gap-2 shrink-0 ml-auto">
+                {/* Equal-Width Gliding Segmented Pill: 海报版 vs 手机长图 (Zero Shift!) */}
+                <div className="relative inline-grid grid-cols-2 rounded-lg bg-black/45 p-0.5 border border-white/10 select-none">
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-sky-500 shadow-[0_2px_10px_rgba(14,165,233,0.35)] transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      exportFormat === 'mobile' ? 'translate-x-full' : 'translate-x-0'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchExportFormat('poster')}
+                    className={`relative z-10 w-[86px] py-1 rounded-md text-[11px] font-bold flex items-center justify-center gap-1 transition-colors duration-200 cursor-pointer whitespace-nowrap ${
+                      exportFormat === 'poster'
+                        ? 'text-white'
+                        : 'text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    <Monitor className="w-3 h-3 shrink-0" />
+                    <span>海报版</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchExportFormat('mobile')}
+                    className={`relative z-10 w-[86px] py-1 rounded-md text-[11px] font-bold flex items-center justify-center gap-1 transition-colors duration-200 cursor-pointer whitespace-nowrap ${
+                      exportFormat === 'mobile'
+                        ? 'text-white'
+                        : 'text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    <Smartphone className="w-3 h-3 shrink-0" />
+                    <span>手机长图</span>
+                  </button>
+                </div>
+
+                {/* Fixed-Width One-Screen Overview Button (Always mounted on xl: so neighbor buttons NEVER jump!) */}
                 <button
                   type="button"
-                  onClick={() => setExportFormat('poster')}
-                  className={`px-2 py-1 rounded text-[11px] font-bold ${
-                    exportFormat === 'poster' ? 'bg-sky-500 text-white' : 'text-zinc-400'
+                  onClick={() => setFitToScreen((v) => !v)}
+                  className={`hidden xl:inline-flex items-center justify-center gap-1 w-[92px] py-1.5 rounded-lg text-[11px] font-bold border transition-colors duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
+                    fitToScreen
+                      ? 'bg-amber-400/20 border-amber-400/50 text-amber-300'
+                      : 'bg-white/5 border-white/10 text-zinc-300 hover:text-white'
                   }`}
                 >
-                  导出海报版
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setExportFormat('mobile')}
-                  className={`px-2 py-1 rounded text-[11px] font-bold ${
-                    exportFormat === 'mobile' ? 'bg-sky-500 text-white' : 'text-zinc-400'
-                  }`}
-                >
-                  导出手机长图
+                  {fitToScreen ? (
+                    <>
+                      <Maximize2 className="w-3 h-3 shrink-0" />
+                      <span>恢复 100%</span>
+                    </>
+                  ) : (
+                    <>
+                      <Minimize2 className="w-3 h-3 shrink-0" />
+                      <span>一屏总览</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>
 
-            {/* Live Visible Responsive Card Canvas */}
-            <div className="w-full max-w-[960px] mx-auto">
-              <CardCanvas state={state} />
+            {/* Live Card Preview Stage (Synchronous Zero-Flash Scaling + Smooth Spring Transition) */}
+            <div className="pb-10">
+              <ScaledPreviewStage
+                designWidth={exportFormat === 'poster' ? 940 : 420}
+                fluidUnderDesignWidth={exportFormat === 'mobile'}
+                fitViewportHeight={fitToScreen}
+                animateZoom={!isDraggingSplit}
+                stageKey={exportFormat}
+              >
+                <CardCanvas state={state} renderMode={exportFormat} />
+              </ScaledPreviewStage>
             </div>
           </div>
         </div>
       </main>
 
-      {/* Offscreen Dedicated High-DPI Export Targets (Guarantees exact crisp geometry on any device) */}
+      {/* Offscreen Dedicated High-DPI Export Targets */}
       <div
         aria-hidden="true"
         className="fixed pointer-events-none -z-50"
-        style={{ left: '-2500px', top: '0px', width: '1000px' }}
+        style={{ left: '-3000px', top: '0px', width: '1000px' }}
       >
-        {/* Desktop 4-quadrant HD Poster (940px -> 1880px @2x) */}
         <div style={{ width: '940px' }}>
           <CardCanvas
             state={state}
             cardRef={posterExportRef}
-            forceDesktopWidth={true}
+            renderMode="poster"
           />
         </div>
-        {/* Mobile Vertical Long Card (460px -> 920px @2x) */}
-        <div ref={mobileExportRef} style={{ width: '460px' }}>
-          <CardCanvas state={state} forceDesktopWidth={false} />
+        <div ref={mobileExportRef} style={{ width: '420px' }}>
+          <CardCanvas state={state} renderMode="mobile" />
         </div>
       </div>
 
@@ -428,20 +721,12 @@ export const App: React.FC = () => {
               ))}
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
-              <button
-                type="button"
-                onClick={handleFillDemo}
-                className="px-3 py-2 rounded-xl text-xs font-bold bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 flex items-center gap-1.5 transition cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                一键填入示例档案体验导出
-              </button>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
               <button
                 type="button"
                 onClick={() => {
                   setShowErrorModal(false);
-                  setMobileTab('edit');
+                  handleSwitchMobileTab('edit');
                 }}
                 className="px-4 py-2 rounded-xl text-xs font-bold bg-white text-black hover:bg-zinc-200 transition cursor-pointer"
               >
@@ -454,23 +739,25 @@ export const App: React.FC = () => {
 
       {/* Exported Image Preview Modal */}
       {exportedUrl && (
-        <div className="fixed inset-0 z-50 bg-black/82 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/82 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
           <div className="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-[#141720] border border-white/15 shadow-2xl overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
-                <CheckCircle2 className="w-4 h-4" />
-                扩列卡高清图已生成并触发下载（手机端也可长按下方图片保存）
+            <div className="px-4 sm:px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs sm:text-sm">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>
+                  {exportFormat === 'mobile' ? '手机竖版长图' : '横版环绕海报'}已生成（手机端可长按下方图片保存）
+                </span>
               </div>
               <button
                 type="button"
                 onClick={() => setExportedUrl(null)}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-auto p-4 bg-black/50 flex items-start justify-center">
+            <div className="flex-1 overflow-auto p-3 sm:p-4 bg-black/50 flex items-start justify-center">
               <img
                 src={exportedUrl}
                 alt="Exported Friend Request Card"
@@ -478,10 +765,12 @@ export const App: React.FC = () => {
               />
             </div>
 
-            <div className="px-5 py-3 border-t border-white/10 flex items-center justify-end gap-2.5">
+            <div className="px-4 sm:px-5 py-3 border-t border-white/10 flex items-center justify-end gap-2.5">
               <a
                 href={exportedUrl}
-                download={`扩列卡_${state.nickname.trim() || 'ACG'}_${state.theme}.png`}
+                download={`星結帖_${state.nickname.trim() || 'ACG'}_${
+                  exportFormat === 'mobile' ? '手机长图' : '海报版'
+                }_${state.theme}.png`}
                 className="px-4 py-2 rounded-xl text-xs font-black bg-amber-400 hover:bg-amber-300 text-black flex items-center gap-1.5 transition"
               >
                 <Download className="w-3.5 h-3.5" />

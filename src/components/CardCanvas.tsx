@@ -23,11 +23,19 @@ import {
 import { deriveBirthInfo, formatIpEntry } from '../data/locations';
 import { BrandLogo } from './BrandLogo';
 import { GenderIcon } from './GenderIcon';
+import { QqLogoIcon, WechatLogoIcon } from './SocialIcons';
+import { PromoQrCode } from './PromoQrCode';
+import { CARD_VERSION } from '../constants/version';
+import { formatPromoDisplayUrl, getPromoSiteUrl } from '../constants/site';
 
 interface CardCanvasProps {
   state: FriendCardState;
   cardRef?: React.RefObject<HTMLDivElement | null>;
-  forceDesktopWidth?: boolean;
+  /**
+   * 'poster' = 940px Horizontal 4-Quadrant Widescreen Poster
+   * 'mobile' = 420px Vertical 9:18+ Mobile Long Card
+   */
+  renderMode?: 'poster' | 'mobile';
 }
 
 interface ThemeStyleTokens {
@@ -55,7 +63,6 @@ interface ThemeStyleTokens {
   thunderTitle: string;
   contactBg: string;
   contactBorder: string;
-  watermarkText: string;
   topCode: string;
   orbitStroke1: string;
   orbitStroke2: string;
@@ -88,7 +95,6 @@ const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
     thunderTitle: 'bg-[#FF5500] text-white',
     contactBg: 'bg-[#191B21] shadow-[0_8px_24px_rgba(0,0,0,0.4)]',
     contactBorder: 'border-[1.5px] border-[#D8FA00]/55',
-    watermarkText: 'NEW ERIDU // ZZZ',
     topCode: 'INTER-KNOT // PROXY PROFILE ARCHIVE',
     orbitStroke1: 'rgba(216, 250, 0, 0.18)',
     orbitStroke2: '#FF5500',
@@ -119,7 +125,6 @@ const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
     thunderTitle: 'bg-gradient-to-r from-[#9F1239] to-[#BE123C] text-[#FAF0DC] border border-[#C9A66B]/45',
     contactBg: 'bg-gradient-to-r from-[#140B1D]/95 via-[#1C0F26]/95 to-[#140B1D]/95',
     contactBorder: 'border border-[#C9A66B]/50',
-    watermarkText: 'AVE MUJICA',
     topCode: 'MASQUERADE // SYMPHONIC DOLLS ARCHIVE',
     orbitStroke1: 'rgba(201, 166, 107, 0.22)',
     orbitStroke2: '#BE123C',
@@ -150,7 +155,6 @@ const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
     thunderTitle: 'bg-gradient-to-r from-[#FF3B7F] to-[#FF75A8] text-white',
     contactBg: 'bg-gradient-to-r from-[#FFF0F6] via-white to-[#FFF9E8]',
     contactBorder: 'border-[1.5px] border-[#FF3B7F]/35',
-    watermarkText: 'GIRLS BAND PARTY',
     topCode: 'KIRAKIRA ★ DOKIDOKI // LIVE STAGE PASS',
     orbitStroke1: 'rgba(255, 59, 127, 0.20)',
     orbitStroke2: '#FFB800',
@@ -181,7 +185,6 @@ const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
     thunderTitle: 'bg-gradient-to-r from-[#F08A9D] to-[#E5C384] text-[#0B1023]',
     contactBg: 'bg-gradient-to-r from-[#131C3B]/95 to-[#1B254B]/95',
     contactBorder: 'border border-[#E5C384]/55',
-    watermarkText: 'ASTRAL EXPRESS',
     topCode: 'STARLIGHT // CELESTIAL ORBITAL MANIFEST',
     orbitStroke1: 'rgba(229, 195, 132, 0.22)',
     orbitStroke2: '#5CE1E6',
@@ -212,7 +215,6 @@ const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
     thunderTitle: 'bg-[#FFE600] text-[#141519]',
     contactBg: 'bg-[#141519] text-white',
     contactBorder: 'border-[1.5px] border-[#141519]',
-    watermarkText: 'ENDFIELD // PROTOCOL',
     topCode: 'SYS.EF-04 // TALOS-II OPERATOR ARCHIVE',
     orbitStroke1: 'rgba(20, 21, 25, 0.15)',
     orbitStroke2: '#EAB308',
@@ -243,7 +245,6 @@ const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
     thunderTitle: 'bg-gradient-to-r from-[#FF5996] to-[#FF80B0] text-white',
     contactBg: 'bg-gradient-to-r from-[#E6F6FF] via-white to-[#FFF0F7]',
     contactBorder: 'border-[1.5px] border-[#10A8FF]/35',
-    watermarkText: 'SCHALE ARCHIVE',
     topCode: 'CLUB.SCHALE // CLEAR STUDENT ARCHIVE',
     orbitStroke1: 'rgba(16, 168, 255, 0.20)',
     orbitStroke2: '#FF5996',
@@ -274,7 +275,6 @@ const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
     thunderTitle: 'bg-[#E60012] text-white',
     contactBg: 'bg-[#14161d]',
     contactBorder: 'border-2 border-white/80',
-    watermarkText: 'TAKE YOUR HEART',
     topCode: 'PHANTOM THIEVES // METAVERSE CALLING CARD',
     orbitStroke1: 'rgba(230, 0, 18, 0.26)',
     orbitStroke2: '#E60012',
@@ -291,11 +291,21 @@ const MODULE_ICONS: Record<ModuleKey, React.ReactNode> = {
 
 const ROMAN_ACTS = ['ACT.I', 'ACT.II', 'ACT.III', 'ACT.IV'];
 
-/**
- * Helper to split 1..6 photos into harmonious balanced rows
- */
-function chunkPhotoRows(photos: PhotoShowcaseItem[]): PhotoShowcaseItem[][] {
+function chunkPhotoRows(
+  photos: PhotoShowcaseItem[],
+  isMobileMode: boolean
+): PhotoShowcaseItem[][] {
   const n = photos.length;
+  if (isMobileMode) {
+    if (n <= 2) return [photos];
+    if (n === 3) return [photos.slice(0, 1), photos.slice(1, 3)];
+    if (n === 5) return [photos.slice(0, 1), photos.slice(1, 3), photos.slice(3, 5)];
+    const rows: PhotoShowcaseItem[][] = [];
+    for (let i = 0; i < n; i += 2) {
+      rows.push(photos.slice(i, i + 2));
+    }
+    return rows;
+  }
   if (n <= 3) return [photos];
   if (n === 4) return [photos.slice(0, 2), photos.slice(2, 4)];
   if (n === 5) return [photos.slice(0, 2), photos.slice(2, 5)];
@@ -305,8 +315,9 @@ function chunkPhotoRows(photos: PhotoShowcaseItem[]): PhotoShowcaseItem[][] {
 export const CardCanvas: React.FC<CardCanvasProps> = ({
   state,
   cardRef,
-  forceDesktopWidth = false,
+  renderMode = 'poster',
 }) => {
+  const isMobile = renderMode === 'mobile';
   const t = THEME_TOKENS[state.theme];
   const birth = deriveBirthInfo(state.birthDate);
 
@@ -331,9 +342,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     .map((key) => state.modules[key])
     .filter((mod) => mod.enabled && mod.items.some((it) => it.enabled));
 
-  // Unified IP Badge:
-  // - 1 IP: no 主/副
-  // - 2 IPs: merged into ONE tag with 主 and 副 labels
+  // Unified IP Badge
   const renderUnifiedIpBadge = (pillRounded = false) => {
     const shapeCls = pillRounded ? 'rounded-full px-3 py-1' : 'rounded-lg px-2.5 py-1';
 
@@ -382,13 +391,12 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     );
   };
 
-  // Personal Attribute Pills (Vector ♂/♀ Gender Icon + Age/Year + Zodiac + MBTI Tag)
+  // Personal Attribute Pills
   const renderAttributeTags = (justifyCls: string, pillRounded = false) => {
     const chipShape = pillRounded ? 'rounded-full px-2.5 py-0.5' : 'rounded-md px-2.5 py-0.5';
 
     return (
       <div className={`flex flex-wrap items-center ${justifyCls} gap-1.5`}>
-        {/* Gender with crisp vector ♂ / ♀ logo */}
         <span
           className={`inline-flex items-center gap-1 ${chipShape} text-[11.5px] font-bold whitespace-nowrap ${t.tagBg} ${t.tagText} ${t.tagBorder}`}
         >
@@ -402,14 +410,12 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           )}
         </span>
 
-        {/* Age or Year Short */}
         <span
           className={`${chipShape} text-[11.5px] font-bold font-mono-tech whitespace-nowrap ${t.tagBg} ${t.tagText} ${t.tagBorder}`}
         >
           {ageBadgeText || '年龄待填'}
         </span>
 
-        {/* Zodiac */}
         {birth.valid && state.showZodiac && (
           <span
             className={`${chipShape} text-[11.5px] font-bold whitespace-nowrap ${t.tagBg} ${t.tagText} ${t.tagBorder}`}
@@ -418,7 +424,6 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           </span>
         )}
 
-        {/* MBTI dedicated tag */}
         {mbtiComplete && (
           <span
             className={`${chipShape} text-[11.5px] font-mono-tech tracking-wider whitespace-nowrap shadow-xs ${t.accentTagBg} ${t.accentTagText}`}
@@ -430,30 +435,32 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     );
   };
 
-  // ============================================================================
-  // SOFTENED, HARMONIOUS STAR-ORBIT CORE ("柔和星轨核心")
-  // Gentle ambient radial light + delicate outer halo rings (NO harsh lines cutting across avatar!)
-  // ============================================================================
-  const renderSoftOrbitCore = () => {
+  // Softened Star-Orbit Core (also used as top hero core in Mobile Long Card!)
+  const renderSoftOrbitCore = (compactMobile = false) => {
     return (
-      <div className="relative flex flex-col items-center text-center py-3 px-2 select-none">
-        {/* Soft Ambient Breathing Glow Behind Avatar */}
+      <div
+        className={`relative flex flex-col items-center text-center ${
+          compactMobile ? 'py-2 px-2' : 'py-3 px-2'
+        } select-none`}
+      >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-4 w-44 h-44 rounded-full blur-2xl opacity-22"
+          className="pointer-events-none absolute top-3 w-40 h-40 rounded-full blur-2xl opacity-22"
           style={{
             background: `radial-gradient(circle, ${t.orbitStroke2} 0%, transparent 72%)`,
           }}
         />
 
-        {/* Delicate Outer Luminous Halo Ring + Circular Avatar */}
-        <div className="relative w-44 h-44 flex items-center justify-center shrink-0">
+        <div
+          className={`relative ${
+            compactMobile ? 'w-38 h-38' : 'w-44 h-44'
+          } flex items-center justify-center shrink-0`}
+        >
           <svg
             viewBox="0 0 180 180"
             className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
             fill="none"
           >
-            {/* Soft Outer Concentric Halo */}
             <circle
               cx="90"
               cy="90"
@@ -461,7 +468,6 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
               stroke={t.orbitStroke1}
               strokeWidth="1.1"
             />
-            {/* Gentle Tilted Elliptical Starlight Halo (behind avatar, soft low opacity) */}
             <ellipse
               cx="90"
               cy="90"
@@ -471,7 +477,6 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
               stroke={t.orbitStroke1}
               strokeWidth="1"
             />
-            {/* Delicate Pearl / Starlight Nodes Outside Avatar Rim */}
             <circle cx="24" cy="52" r="3" fill={t.orbitStroke2} opacity="0.65" />
             <circle cx="156" cy="128" r="2.6" fill={t.orbitStroke2} opacity="0.55" />
             <path
@@ -481,19 +486,23 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
             />
           </svg>
 
-          {/* Pure Unobstructed Circular Avatar */}
           <div
-            className={`relative z-10 w-[122px] h-[122px] rounded-full overflow-hidden flex items-center justify-center bg-black/15 ${t.avatarRing}`}
+            className={`relative z-10 ${
+              compactMobile ? 'w-[106px] h-[106px]' : 'w-[122px] h-[122px]'
+            } rounded-full overflow-hidden flex items-center justify-center bg-black/15 ${
+              t.avatarRing
+            }`}
           >
             {state.avatar ? (
               <img
                 src={state.avatar}
                 alt={state.nickname || 'Avatar'}
-                className="w-full h-full object-cover"
+                crossOrigin={state.avatar.startsWith('data:') ? undefined : 'anonymous'}
+                className="w-full h-full object-cover object-top"
               />
             ) : (
               <div className="flex flex-col items-center justify-center text-center px-2 opacity-60">
-                <User className="w-8 h-8 mb-1" />
+                <User className="w-7 h-7 mb-1" />
                 <span className="text-[10px] font-bold leading-tight">
                   待上传头像
                 </span>
@@ -502,17 +511,20 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           </div>
         </div>
 
-        {/* Floating Soft Capsule Tags Below Avatar */}
-        <div className="relative z-20 mt-1 space-y-2.5 w-full">
+        <div className="relative z-20 mt-1 space-y-2 w-full">
           <div>
             <div
-              className={`text-xl font-black tracking-tight break-words ${t.textPrimary} ${
+              className={`${
+                compactMobile ? 'text-lg' : 'text-xl'
+              } font-black tracking-tight break-words ${t.textPrimary} ${
                 state.theme === 'astral' ? 'astral-shimmer-text' : ''
               } ${state.theme === 'avemujica' ? 'font-astral' : ''}`}
             >
               {state.nickname.trim() || '未填写圈名'}
             </div>
-            <div className={`text-[9.5px] font-mono-tech uppercase tracking-[0.2em] whitespace-nowrap mt-0.5 ${t.textMuted}`}>
+            <div
+              className={`text-[9.5px] font-mono-tech uppercase tracking-[0.18em] whitespace-nowrap mt-0.5 ${t.textMuted}`}
+            >
               {state.theme === 'avemujica'
                 ? '☾ PERSONA // MASQUERADE ☽'
                 : state.theme === 'bandori'
@@ -531,13 +543,13 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     );
   };
 
-  // Standard Identity Card (used in 'hero' and 'dossier' layout modes)
+  // Standard Identity Card (for Poster 'hero' and 'dossier' modes)
   const renderIdentityCardBox = (isHorizontal = false) => {
     return (
       <div
         className={`relative flex ${
           isHorizontal
-            ? 'flex-col sm:flex-row items-center gap-5 p-5'
+            ? 'flex-row items-center gap-5 p-5'
             : 'flex-col items-center text-center p-4'
         } ${t.panelBg} ${t.panelBorder} ${
           state.theme === 'endfield'
@@ -556,7 +568,8 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                 <img
                   src={state.avatar}
                   alt={state.nickname || 'Avatar'}
-                  className="w-full h-full object-cover"
+                  crossOrigin={state.avatar.startsWith('data:') ? undefined : 'anonymous'}
+                  className="w-full h-full object-cover object-top"
                 />
               ) : (
                 <div className="flex flex-col items-center justify-center text-center px-2 opacity-55">
@@ -572,7 +585,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
         <div
           className={`flex-1 min-w-0 ${
-            isHorizontal ? 'text-center sm:text-left' : 'text-center mt-2'
+            isHorizontal ? 'text-left' : 'text-center mt-2'
           } space-y-2.5 w-full`}
         >
           <div>
@@ -583,21 +596,16 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
             >
               {state.nickname.trim() || '未填写圈名'}
             </div>
-            <div className={`text-[10px] font-mono-tech uppercase tracking-widest whitespace-nowrap ${t.textMuted}`}>
+            <div
+              className={`text-[10px] font-mono-tech uppercase tracking-widest whitespace-nowrap ${t.textMuted}`}
+            >
               HOSHIMUSUBI // PROFILE
             </div>
           </div>
 
-          {renderAttributeTags(
-            isHorizontal ? 'justify-center sm:justify-start' : 'justify-center',
-            false
-          )}
+          {renderAttributeTags(isHorizontal ? 'justify-start' : 'justify-center', false)}
 
-          <div
-            className={`flex ${
-              isHorizontal ? 'justify-center sm:justify-start' : 'justify-center'
-            } pt-0.5`}
-          >
+          <div className={`flex ${isHorizontal ? 'justify-start' : 'justify-center'} pt-0.5`}>
             {renderUnifiedIpBadge(false)}
           </div>
         </div>
@@ -605,24 +613,21 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     );
   };
 
-  // ============================================================================
-  // MODULE HEADER RENDERER (Expressive oversized headers for ZZZ, Phantom, Bandori, Ave Mujica!)
-  // ============================================================================
+  // Module Header Renderer
   const renderModuleHeader = (mod: InterestModule, index: number) => {
     const chars = Array.from(mod.label);
 
-    // 1. ZZZ (绝区零): Oversized Neon Lime Street Capsule + Orange REC Dot!
     if (state.theme === 'zzz') {
       return (
         <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-white/10">
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#D8FA00] text-[#111215] border-2 border-[#111215] shadow-[0_3px_0_#FF5500] shrink-0">
               {MODULE_ICONS[mod.key]}
-              <span className="text-lg font-black tracking-tight leading-none whitespace-nowrap">
+              <span className="text-base sm:text-lg font-black tracking-tight leading-none whitespace-nowrap">
                 {mod.label}
               </span>
             </span>
-            <span className="text-[9.5px] font-tech font-bold italic tracking-normal text-zinc-300 whitespace-nowrap">
+            <span className="text-[9.5px] font-tech font-bold italic tracking-normal text-zinc-300 whitespace-nowrap truncate">
               {mod.enLabel}
             </span>
           </div>
@@ -634,22 +639,21 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
       );
     }
 
-    // 2. PHANTOM (Persona 5): Huge Dual-Cutout Calling Card Typography!
     if (state.theme === 'phantom') {
       return (
-        <div className="relative z-10 flex items-end justify-between gap-2 mb-3.5 pb-2 border-b border-white/15">
+        <div className="relative z-10 flex items-end justify-between gap-2 mb-3 pb-2 border-b border-white/15">
           <div className="flex items-end gap-2">
             <div className="inline-flex items-center select-none shrink-0 -mt-1">
-              <span className="w-9 h-9 bg-[#E60012] text-white border-2 border-white text-xl font-black flex items-center justify-center -rotate-4 -skew-x-6 shadow-[2px_2px_0_#000]">
+              <span className="w-8 h-8 bg-[#E60012] text-white border-2 border-white text-lg font-black flex items-center justify-center -rotate-4 -skew-x-6 shadow-[2px_2px_0_#000]">
                 {chars[0] || mod.label}
               </span>
               {chars[1] && (
-                <span className="w-10 h-10 -ml-1 bg-white text-black border-2 border-black text-2xl leading-none font-black flex items-center justify-center rotate-3 -skew-x-6 shadow-[3px_3px_0_#E60012]">
+                <span className="w-9 h-9 -ml-1 bg-white text-black border-2 border-black text-xl leading-none font-black flex items-center justify-center rotate-3 -skew-x-6 shadow-[3px_3px_0_#E60012]">
                   {chars[1]}
                 </span>
               )}
             </div>
-            <span className="text-[11px] font-black italic font-tech tracking-wider text-rose-300 whitespace-nowrap pb-0.5">
+            <span className="text-[10.5px] font-black italic font-tech tracking-wider text-rose-300 whitespace-nowrap pb-0.5">
               {mod.enLabel}
             </span>
           </div>
@@ -660,7 +664,6 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
       );
     }
 
-    // 3. BANDORI (BanG Dream!): Cheerful Sparkling Rose-Pink Stage Ribbon + Golden Star!
     if (state.theme === 'bandori') {
       return (
         <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#FF3B7F]/15">
@@ -680,7 +683,6 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
       );
     }
 
-    // 4. AVE MUJICA: Classical Gothic Crimson & Brass Theatre Act Header!
     if (state.theme === 'avemujica') {
       return (
         <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#C9A66B]/22">
@@ -702,7 +704,6 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
       );
     }
 
-    // 5. SCHALE / ASTRAL / ENDFIELD
     return (
       <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-current/10">
         <div className="flex items-center gap-2 min-w-0">
@@ -722,27 +723,39 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
               <span>{mod.label}</span>
             </span>
           </span>
-          <span className={`text-[10px] font-mono-tech tracking-wider whitespace-nowrap truncate ${t.textMuted}`}>
+          <span
+            className={`text-[10px] font-mono-tech tracking-wider whitespace-nowrap truncate ${t.textMuted}`}
+          >
             {mod.enLabel}
           </span>
         </div>
 
-        <span className={`text-[10px] font-mono-tech font-bold whitespace-nowrap shrink-0 ${t.textMuted}`}>
+        <span
+          className={`text-[10px] font-mono-tech font-bold whitespace-nowrap shrink-0 ${t.textMuted}`}
+        >
           0{index + 1}
         </span>
       </div>
     );
   };
 
-  // ============================================================================
-  // INTEREST MODULE CARD RENDERER (Soft, balanced, harmonious in Orbit Mode!)
-  // ============================================================================
-  const renderInterestModule = (mod: InterestModule, index: number, isOrbit = false) => {
+  // Interest Module Card Renderer
+  const renderInterestModule = (mod: InterestModule, index: number, isOrbitStyle = false) => {
     const enabledItems = mod.items.filter((i) => i.enabled);
     const isPoster = mod.aspect === 'poster';
     const count = enabledItems.length;
 
     const getTileWidthClass = () => {
+      // Dedicated Vertical Mobile Long-Card proportions (sleek multi-column horizontal ribbons!)
+      if (isMobile) {
+        if (isPoster) {
+          return count <= 3 ? 'w-[86px]' : 'w-[74px]'; // 4 posters per row in 360px inner width!
+        }
+        if (count <= 3) return 'w-[88px]';
+        if (count === 4) return 'w-[74px]';
+        return 'w-[62px]'; // 5 discs/avatars/icons neatly in 1 single horizontal ribbon row!
+      }
+
       if (state.layoutMode === 'hero') {
         if (isPoster) return count <= 4 ? 'w-[84px]' : 'w-[72px]';
         return count <= 3 ? 'w-[96px]' : 'w-[82px]';
@@ -761,7 +774,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     const tileWidthClass = getTileWidthClass();
 
     const getItemFrameShape = () => {
-      if (isOrbit) {
+      if (isOrbitStyle) {
         if (mod.key === 'oshi' || mod.key === 'listen') {
           return 'rounded-full';
         }
@@ -771,9 +784,9 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
       return 'rounded-2xl';
     };
 
-    const containerShape = isOrbit
-      ? `rounded-[28px] ${t.orbitPodBg} ${t.orbitPodBorder}`
-      : `${t.panelBg} ${t.panelBorder} ${
+    const containerShape = isOrbitStyle
+      ? `${isMobile ? 'rounded-[24px] p-3.5' : 'rounded-[28px] p-4'} ${t.orbitPodBg} ${t.orbitPodBorder}`
+      : `${isMobile ? 'p-3.5' : 'p-4'} ${t.panelBg} ${t.panelBorder} ${
           state.theme === 'endfield'
             ? 'endfield-chamfer-sm'
             : state.theme === 'phantom'
@@ -782,7 +795,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
         }`;
 
     return (
-      <div key={mod.key} className={`relative flex flex-col p-4 ${containerShape}`}>
+      <div key={mod.key} className={`relative flex flex-col ${containerShape}`}>
         {state.theme === 'avemujica' && (
           <span className="pointer-events-none absolute top-2.5 right-3 text-[10px] text-[#C9A66B]/40">
             ❖
@@ -791,7 +804,11 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
         {renderModuleHeader(mod, index)}
 
-        <div className="relative z-10 flex-1 flex flex-wrap items-start justify-center content-center gap-2.5">
+        <div
+          className={`relative z-10 flex-1 flex flex-wrap items-start justify-center content-center ${
+            isMobile ? 'gap-2' : 'gap-2.5'
+          }`}
+        >
           {enabledItems.map((item) => {
             const isDarkContain = item.fit === 'contain' && t.isDarkTheme;
 
@@ -812,13 +829,18 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                   <img
                     src={item.image}
                     alt={item.title}
+                    crossOrigin={item.image.startsWith('data:') ? undefined : 'anonymous'}
                     className={`w-full h-full ${
-                      item.fit === 'contain' ? 'object-contain p-1.5' : 'object-cover'
+                      item.fit === 'contain'
+                        ? 'object-contain p-1.5'
+                        : mod.aspect === 'avatar'
+                          ? 'object-cover object-top'
+                          : 'object-cover'
                     }`}
                   />
                 </div>
                 <div
-                  className={`mt-1.5 text-[9.5px] tracking-tight font-bold leading-snug text-center line-clamp-2 break-words w-full ${t.textSecondary}`}
+                  className={`mt-1 text-[9.5px] tracking-tight font-bold leading-snug text-center line-clamp-2 break-words w-full ${t.textSecondary}`}
                   title={item.title}
                 >
                   {item.title}
@@ -831,9 +853,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     );
   };
 
-  // ============================================================================
-  // WHISPER-SOFT STAR-ORBIT AMBIENT HALO BACKDROP SVG
-  // ============================================================================
+  // Whisper-soft Star-Orbit Ambient Halo Backdrop SVG (Poster Mode)
   const renderSoftOrbitBackdrop = () => {
     return (
       <svg
@@ -843,7 +863,6 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
         className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
         fill="none"
       >
-        {/* Soft Outer Continuous Elliptical Halo */}
         <ellipse
           cx="450"
           cy="270"
@@ -853,7 +872,6 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           stroke={t.orbitStroke1}
           strokeWidth="1.1"
         />
-        {/* Soft Counter-Elliptical Light Arc */}
         <ellipse
           cx="450"
           cy="270"
@@ -863,7 +881,6 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           stroke={t.orbitStroke1}
           strokeWidth="0.9"
         />
-        {/* Gentle Central Halo Circle */}
         <circle
           cx="450"
           cy="270"
@@ -871,28 +888,25 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           stroke={t.orbitStroke1}
           strokeWidth="1"
         />
-        {/* Subtle Starlight Pearl Dots */}
         <circle cx="450" cy="54" r="2.5" fill={t.orbitStroke2} opacity="0.45" />
         <circle cx="450" cy="486" r="2.5" fill={t.orbitStroke2} opacity="0.45" />
       </svg>
     );
   };
 
-  // ============================================================================
-  // PHOTO SHOWCASE ("照片展示" — Optional, Proportional Justified Adaptive Gallery!)
-  // ============================================================================
+  // Photo Showcase ("照片展示" — Optional, Proportional Justified Adaptive Gallery!)
   const renderPhotoShowcase = () => {
     if (!state.photos || state.photos.length === 0) return null;
 
-    const rows = chunkPhotoRows(state.photos);
+    const rows = chunkPhotoRows(state.photos, isMobile);
     const isSingle = state.photos.length === 1;
 
     return (
       <div
         key="photos"
-        className={`relative p-4 space-y-3 ${
-          state.layoutMode === 'orbit'
-            ? `rounded-[28px] ${t.orbitPodBg} ${t.orbitPodBorder}`
+        className={`relative ${isMobile ? 'p-3.5' : 'p-4'} space-y-2.5 ${
+          state.layoutMode === 'orbit' || isMobile
+            ? `${isMobile ? 'rounded-[24px]' : 'rounded-[28px]'} ${t.orbitPodBg} ${t.orbitPodBorder}`
             : `${t.panelBg} ${t.panelBorder} ${
                 state.theme === 'endfield'
                   ? 'endfield-chamfer-sm'
@@ -902,7 +916,6 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
               }`
         }`}
       >
-        {/* Header */}
         <div className="flex items-center justify-between gap-2">
           <div
             className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-black whitespace-nowrap ${
@@ -921,20 +934,22 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           </span>
         </div>
 
-        {/* Adaptive Aspect-Ratio Preserving Rows */}
         {isSingle ? (
           <div className="flex justify-center">
             <div
-              className={`relative overflow-hidden rounded-2xl max-h-[260px] ${t.cardTileBorder}`}
+              className={`relative overflow-hidden rounded-2xl max-h-[250px] ${t.cardTileBorder}`}
               style={{
                 aspectRatio: `${state.photos[0].ratio || 1.5}`,
-                maxWidth: state.photos[0].ratio < 1 ? '210px' : '430px',
+                maxWidth: state.photos[0].ratio < 1 ? '200px' : '420px',
                 width: '100%',
               }}
             >
               <img
                 src={state.photos[0].image}
                 alt={state.photos[0].caption || '照片展示'}
+                crossOrigin={
+                  state.photos[0].image.startsWith('data:') ? undefined : 'anonymous'
+                }
                 className="w-full h-full object-cover"
               />
               {state.photos[0].caption.trim() && (
@@ -947,14 +962,9 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
             </div>
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {rows.map((row, rIdx) => (
-              <div
-                key={rIdx}
-                className={`flex ${
-                  forceDesktopWidth ? 'flex-row' : 'flex-col sm:flex-row'
-                } gap-2.5 items-stretch`}
-              >
+              <div key={rIdx} className="flex flex-row gap-2 items-stretch">
                 {row.map((photo) => {
                   const safeRatio = photo.ratio || 1.5;
                   return (
@@ -964,16 +974,17 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                         flex: `${safeRatio} 1 0%`,
                         aspectRatio: `${safeRatio}`,
                       }}
-                      className={`relative overflow-hidden rounded-2xl min-w-0 ${t.cardTileBg} ${t.cardTileBorder}`}
+                      className={`relative overflow-hidden rounded-xl min-w-0 ${t.cardTileBg} ${t.cardTileBorder}`}
                     >
                       <img
                         src={photo.image}
                         alt={photo.caption || '照片'}
+                        crossOrigin={photo.image.startsWith('data:') ? undefined : 'anonymous'}
                         className="w-full h-full object-cover"
                       />
                       {photo.caption.trim() && (
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-2.5 py-1.5">
-                          <span className="text-[10.5px] font-bold text-white drop-shadow line-clamp-1">
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-2 py-1">
+                          <span className="text-[10px] font-bold text-white drop-shadow line-clamp-1">
                             {photo.caption}
                           </span>
                         </div>
@@ -989,35 +1000,35 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     );
   };
 
-  // Bottom sections renderer (reorderable!)
+  // Bottom sections renderer
   const renderBottomSection = (key: BottomSectionKey) => {
     if (key === 'photos') {
       return renderPhotoShowcase();
     }
 
-    const isOrbit = state.layoutMode === 'orbit';
+    const isOrbit = state.layoutMode === 'orbit' || isMobile;
 
     if (key === 'thunder') {
       return (
         <div
           key="thunder"
-          className={`relative p-4 ${t.thunderBg} ${t.thunderBorder} ${
+          className={`relative ${isMobile ? 'p-3.5' : 'p-4'} ${t.thunderBg} ${t.thunderBorder} ${
             state.theme === 'endfield'
               ? 'endfield-chamfer-sm'
               : state.theme === 'phantom'
                 ? 'rounded-none'
                 : isOrbit
-                  ? 'rounded-[26px]'
+                  ? 'rounded-[24px]'
                   : 'rounded-3xl'
           }`}
         >
           {state.theme === 'zzz' && (
-            <div className="h-1.5 w-28 zzz-caution-bar rounded-full mb-2.5" />
+            <div className="h-1.5 w-24 zzz-caution-bar rounded-full mb-2" />
           )}
           {state.theme === 'endfield' && (
-            <div className="h-1.5 w-24 endfield-hazard-stripe mb-2.5" />
+            <div className="h-1.5 w-24 endfield-hazard-stripe mb-2" />
           )}
-          <div className="flex flex-col sm:flex-row sm:items-start gap-3">
+          <div className={`flex ${isMobile ? 'flex-col gap-2' : 'flex-row items-start gap-3'}`}>
             <div
               className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-black shrink-0 self-start whitespace-nowrap ${
                 t.thunderTitle
@@ -1047,8 +1058,10 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
       return (
         <div
           key="supplement"
-          className={`relative p-4 ${
-            isOrbit ? `${t.orbitPodBg} ${t.orbitPodBorder} rounded-[26px]` : `${t.panelBg} ${t.panelBorder}`
+          className={`relative ${isMobile ? 'p-3.5' : 'p-4'} ${
+            isOrbit
+              ? `${t.orbitPodBg} ${t.orbitPodBorder} rounded-[24px]`
+              : `${t.panelBg} ${t.panelBorder}`
           } ${
             !isOrbit
               ? state.theme === 'endfield'
@@ -1059,7 +1072,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
               : ''
           }`}
         >
-          <div className="flex flex-col sm:flex-row sm:items-start gap-3">
+          <div className={`flex ${isMobile ? 'flex-col gap-2' : 'flex-row items-start gap-3'}`}>
             <div
               className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-black shrink-0 self-start whitespace-nowrap ${
                 t.headerBadgeBg
@@ -1080,10 +1093,12 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
       );
     }
 
-    // Contact & QR Code section (without "星轨结缘直通"!)
-    const hasAccount = state.contact.account.trim().length > 0;
-    const hasSecond = state.contact.secondAccount.trim().length > 0;
-    const hasQr = state.contact.qrCode.trim().length > 0;
+    // Contact & QR Code section — Pure vector QQ & WeChat logos (zero "QQ"/"微信" text!)
+    const qqVal = (state.contact.qq || '').trim();
+    const wxVal = (state.contact.wechat || '').trim();
+    const noteVal = (state.contact.note || '').trim();
+    const hasAnyAccount = qqVal.length > 0 || wxVal.length > 0;
+    const hasQr = (state.contact.qrCode || '').trim().length > 0;
     const contactDarkOverride =
       state.theme === 'endfield' ? 'text-white' : t.textPrimary;
     const contactSubOverride =
@@ -1092,75 +1107,113 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     return (
       <div
         key="contact"
-        className={`relative p-4 flex flex-col sm:flex-row items-center justify-between gap-4 ${
-          t.contactBg
-        } ${t.contactBorder} ${
+        className={`relative ${
+          isMobile ? 'p-3.5' : 'p-4'
+        } flex flex-row items-center justify-between gap-3 ${t.contactBg} ${
+          t.contactBorder
+        } ${
           state.theme === 'endfield'
             ? 'endfield-chamfer'
             : state.theme === 'phantom'
               ? 'rounded-none'
               : isOrbit
-                ? 'rounded-[28px]'
+                ? 'rounded-[26px]'
                 : 'rounded-3xl'
         }`}
       >
-        <div className="flex-1 min-w-0 text-center sm:text-left space-y-1.5">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+        <div className="flex-1 min-w-0 text-left space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`inline-flex items-center gap-1 px-3 py-0.5 text-[11px] font-black uppercase tracking-wider whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-[10.5px] font-black uppercase tracking-wider whitespace-nowrap ${
                 state.theme === 'endfield'
                   ? 'bg-[#FFE600] text-black'
                   : `${t.accentTagBg} ${t.accentTagText}`
               } rounded-full`}
             >
               <MessageSquareHeart className="w-3 h-3 shrink-0" />
-              <span className="whitespace-nowrap">CONNECT // {state.contact.platform}</span>
+              <span className="whitespace-nowrap">CONNECT</span>
             </span>
           </div>
 
-          {hasAccount ? (
-            <div className={`text-base sm:text-lg font-mono-tech font-black tracking-wide break-all ${contactDarkOverride}`}>
-              {state.contact.platform !== '双平台 / 其他'
-                ? `${state.contact.platform}: `
-                : ''}
-              {state.contact.account}
+          {hasAnyAccount ? (
+            <div
+              className={`flex ${
+                isMobile ? 'flex-col gap-1.5' : 'flex-wrap items-center gap-x-5 gap-y-1.5'
+              }`}
+            >
+              {qqVal && (
+                <div className="inline-flex items-center gap-2 min-w-0">
+                  <span className="w-7 h-7 rounded-full bg-current/10 border border-current/15 flex items-center justify-center shrink-0">
+                    <QqLogoIcon className="w-4 h-4" colored />
+                  </span>
+                  <span
+                    className={`${
+                      isMobile ? 'text-sm' : 'text-base sm:text-lg'
+                    } font-mono-tech font-black tracking-wide break-all ${contactDarkOverride}`}
+                  >
+                    {qqVal}
+                  </span>
+                </div>
+              )}
+
+              {wxVal && (
+                <div className="inline-flex items-center gap-2 min-w-0">
+                  <span className="w-7 h-7 rounded-full bg-current/10 border border-current/15 flex items-center justify-center shrink-0">
+                    <WechatLogoIcon className="w-4.5 h-4.5" colored />
+                  </span>
+                  <span
+                    className={`${
+                      isMobile ? 'text-sm' : 'text-base sm:text-lg'
+                    } font-mono-tech font-black tracking-wide break-all ${contactDarkOverride}`}
+                  >
+                    {wxVal}
+                  </span>
+                </div>
+              )}
             </div>
           ) : (
-            <div className={`text-sm font-medium ${contactSubOverride}`}>
-              {hasQr ? '请扫描右侧二维码添加好友' : '待填写微信号 / QQ号或上传二维码'}
+            <div className={`text-xs sm:text-sm font-medium ${contactSubOverride}`}>
+              {hasQr ? '请扫描右侧二维码添加好友' : '待填写联系方式或上传二维码'}
             </div>
           )}
 
-          {hasSecond && (
-            <div className={`text-xs font-medium ${contactSubOverride}`}>
-              {state.contact.secondAccount}
+          {noteVal && (
+            <div className={`text-[11px] sm:text-xs font-medium ${contactSubOverride}`}>
+              {noteVal}
             </div>
           )}
         </div>
 
         {/* QR Frame */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center shrink-0">
           {hasQr ? (
             <div className="p-1.5 bg-white rounded-xl shadow-md border border-black/15 flex flex-col items-center">
               <img
                 src={state.contact.qrCode}
                 alt="Contact QR"
-                className="w-[88px] h-[88px] object-contain rounded-lg"
+                crossOrigin={
+                  state.contact.qrCode.startsWith('data:') ? undefined : 'anonymous'
+                }
+                className={`${
+                  isMobile ? 'w-[72px] h-[72px]' : 'w-[88px] h-[88px]'
+                } object-contain rounded-lg`}
               />
-              <span className="text-[9px] font-mono-tech font-bold text-zinc-700 mt-1 whitespace-nowrap">
+              <span className="text-[8.5px] font-mono-tech font-bold text-zinc-700 mt-0.5 whitespace-nowrap">
                 SCAN TO ADD
               </span>
             </div>
           ) : (
             <div
-              className={`w-20 h-20 rounded-2xl border border-dashed flex flex-col items-center justify-center gap-1 opacity-50 ${
+              className={`${
+                isMobile ? 'w-16 h-16' : 'w-20 h-20'
+              } rounded-2xl border border-dashed flex flex-col items-center justify-center gap-1 opacity-50 ${
                 state.theme === 'endfield'
                   ? 'border-white/35 text-white'
                   : 'border-current/35'
               }`}
             >
-              <QrCode className="w-6 h-6" />
-              <span className="text-[9px] font-mono-tech whitespace-nowrap">QR OPTIONAL</span>
+              <QrCode className="w-5 h-5" />
+              <span className="text-[8.5px] font-mono-tech whitespace-nowrap">QR CODE</span>
             </div>
           )}
         </div>
@@ -1168,36 +1221,109 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     );
   };
 
-  // Main Layout Stage Switcher
-  const renderMainStage = () => {
-    // 1. Softened, Harmonious Star-Orbit Layout ("柔和星轨环绕")
+  // ============================================================================
+  // DEDICATED MOBILE VERTICAL LONG-CARD STAGE (renderMode === 'mobile')
+  // ============================================================================
+  if (isMobile) {
+    return (
+      <div
+        ref={cardRef}
+        className={`relative overflow-hidden p-4 transition-colors duration-300 w-full ${
+          t.rootBg
+        } ${t.outerBorder} ${
+          state.theme === 'endfield' || state.theme === 'phantom'
+            ? 'rounded-none'
+            : 'rounded-[28px]'
+        }`}
+      >
+        {state.theme === 'schale' && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 schale-dot-overlay opacity-35"
+          />
+        )}
+
+        {/* Compact Mobile Header (Zero Overflow!) */}
+        <header className="relative z-10 flex items-center justify-between gap-2 pb-3 mb-3 border-b border-current/12">
+          <div className="min-w-0 flex-1">
+            <div className={`text-sm font-black tracking-wide truncate ${t.textPrimary}`}>
+              星結帖 ホシムスビ·扩列卡
+            </div>
+            <div className={`text-[8.5px] font-mono-tech tracking-wider truncate ${t.textMuted}`}>
+              {t.topCode}
+            </div>
+          </div>
+          <BrandLogo theme={state.theme} variant="card" compact />
+        </header>
+
+        {/* Vertical Mobile Long-Image Stream */}
+        <div className="relative z-10 space-y-3">
+          {/* 1. Top Centered Star-Orbit Hero Profile */}
+          {renderSoftOrbitCore(true)}
+
+          {/* 2. Sleek Vertical Stack of Interest Modules */}
+          {activeModules.map((mod, idx) => renderInterestModule(mod, idx, true))}
+
+          {/* 3. Reorderable Bottom Sections */}
+          {state.bottomOrder.map((secKey) => renderBottomSection(secKey))}
+        </div>
+
+        <footer className="relative z-10 mt-4 pt-3 border-t border-current/12 flex items-center justify-between gap-2.5">
+          <div className="min-w-0 space-y-1 opacity-75">
+            <div className="inline-flex items-center gap-1.5 text-[9px] font-mono-tech whitespace-nowrap">
+              <span className="px-1.5 py-0.5 rounded bg-current/10 font-bold">
+                {CARD_VERSION}
+              </span>
+              <span className="truncate font-semibold">星結帖 ホシムスビ·扩列卡</span>
+            </div>
+            <div className={`text-[9px] font-mono-tech truncate ${t.textMuted}`}>
+              {state.nickname.trim() ? `@${state.nickname.trim()}` : 'HOSHIMUSUBI'}
+            </div>
+          </div>
+
+          {(() => {
+            const promoUrl = getPromoSiteUrl();
+            const displayHost = formatPromoDisplayUrl(promoUrl);
+            return (
+              <div className="flex items-center gap-2 shrink-0 pl-2.5 pr-1.5 py-1 rounded-xl border border-current/12 bg-current/[0.04]">
+                <div className="text-right min-w-0 max-w-[120px]">
+                  <div className={`text-[10px] font-black leading-tight whitespace-nowrap ${t.textPrimary}`}>
+                    扫码做同款
+                  </div>
+                  <div
+                    className={`text-[8.5px] font-mono-tech leading-tight mt-0.5 truncate ${t.textMuted}`}
+                    title={promoUrl}
+                  >
+                    {displayHost}
+                  </div>
+                </div>
+                {promoUrl && <PromoQrCode value={promoUrl} size={40} />}
+              </div>
+            );
+          })()}
+        </footer>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // WIDESCREEN POSTER STAGE (renderMode === 'poster', 940px Design Width)
+  // ============================================================================
+  const renderPosterMainStage = () => {
     if (state.layoutMode === 'orbit') {
       if (activeModules.length === 4) {
         const [tl, tr, bl, br] = activeModules;
         return (
           <div className="relative py-1">
             {renderSoftOrbitBackdrop()}
-
-            <div
-              className={`relative z-10 flex ${
-                forceDesktopWidth
-                  ? 'flex-row items-center'
-                  : 'flex-col lg:flex-row lg:items-center'
-              } gap-4`}
-            >
+            <div className="relative z-10 flex flex-row items-center gap-4">
               <div className="flex-1 flex flex-col gap-4 min-w-0">
                 {renderInterestModule(tl, 0, true)}
                 {renderInterestModule(bl, 2, true)}
               </div>
 
-              <div
-                className={`${
-                  forceDesktopWidth
-                    ? 'w-[252px] order-none'
-                    : 'w-full lg:w-[252px] -order-1 lg:order-none'
-                } shrink-0 flex flex-col justify-center`}
-              >
-                {renderSoftOrbitCore()}
+              <div className="w-[252px] shrink-0 flex flex-col justify-center">
+                {renderSoftOrbitCore(false)}
               </div>
 
               <div className="flex-1 flex flex-col gap-4 min-w-0">
@@ -1214,23 +1340,9 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
         return (
           <div className="relative py-1 space-y-4">
             {renderSoftOrbitBackdrop()}
-            <div
-              className={`relative z-10 flex ${
-                forceDesktopWidth
-                  ? 'flex-row items-center'
-                  : 'flex-col lg:flex-row lg:items-center'
-              } gap-4`}
-            >
+            <div className="relative z-10 flex flex-row items-center gap-4">
               <div className="flex-1 min-w-0">{renderInterestModule(m0, 0, true)}</div>
-              <div
-                className={`${
-                  forceDesktopWidth
-                    ? 'w-[252px] order-none'
-                    : 'w-full lg:w-[252px] -order-1 lg:order-none'
-                } shrink-0`}
-              >
-                {renderSoftOrbitCore()}
-              </div>
+              <div className="w-[252px] shrink-0">{renderSoftOrbitCore(false)}</div>
               <div className="flex-1 min-w-0">{renderInterestModule(m1, 1, true)}</div>
             </div>
             <div className="relative z-10 max-w-[560px] mx-auto">
@@ -1244,25 +1356,11 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
       return (
         <div className="relative py-1">
           {renderSoftOrbitBackdrop()}
-          <div
-            className={`relative z-10 flex ${
-              forceDesktopWidth
-                ? 'flex-row items-center'
-                : 'flex-col lg:flex-row lg:items-center'
-            } gap-4`}
-          >
+          <div className="relative z-10 flex flex-row items-center gap-4">
             {leftMod && (
               <div className="flex-1 min-w-0">{renderInterestModule(leftMod, 0, true)}</div>
             )}
-            <div
-              className={`${
-                forceDesktopWidth
-                  ? 'w-[256px] order-none'
-                  : 'w-full lg:w-[256px] -order-1 lg:order-none'
-              } shrink-0 mx-auto`}
-            >
-              {renderSoftOrbitCore()}
-            </div>
+            <div className="w-[256px] shrink-0 mx-auto">{renderSoftOrbitCore(false)}</div>
             {rightMod && (
               <div className="flex-1 min-w-0">{renderInterestModule(rightMod, 1, true)}</div>
             )}
@@ -1271,39 +1369,25 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
       );
     }
 
-    // 2. Hero Top + 2-Column Matrix Layout
     if (state.layoutMode === 'hero') {
       return (
         <div className="space-y-4">
           {renderIdentityCardBox(true)}
-          <div
-            className={`grid ${
-              forceDesktopWidth ? 'grid-cols-2' : 'grid-cols-1 md:grid-cols-2'
-            } gap-4`}
-          >
+          <div className="grid grid-cols-2 gap-4">
             {activeModules.map((mod, idx) => renderInterestModule(mod, idx, false))}
           </div>
         </div>
       );
     }
 
-    // 3. Dossier Two-Column Agent Split Layout
     return (
-      <div
-        className={`flex ${
-          forceDesktopWidth ? 'flex-row items-start' : 'flex-col lg:flex-row lg:items-start'
-        } gap-4`}
-      >
-        <div className={`${forceDesktopWidth ? 'w-[270px]' : 'w-full lg:w-[270px]'} shrink-0 space-y-4`}>
+      <div className="flex flex-row items-start gap-4">
+        <div className="w-[270px] shrink-0 space-y-4">
           {renderIdentityCardBox(false)}
           {renderBottomSection('contact')}
         </div>
         <div className="flex-1 min-w-0 space-y-4">
-          <div
-            className={`grid ${
-              forceDesktopWidth ? 'grid-cols-2' : 'grid-cols-1 md:grid-cols-2'
-            } gap-3.5`}
-          >
+          <div className="grid grid-cols-2 gap-3.5">
             {activeModules.map((mod, idx) => renderInterestModule(mod, idx, false))}
           </div>
           {state.bottomOrder
@@ -1317,8 +1401,8 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
   return (
     <div
       ref={cardRef}
-      style={forceDesktopWidth ? { width: '940px' } : undefined}
-      className={`relative overflow-hidden p-5 sm:p-7 transition-colors duration-300 ${
+      style={{ width: '940px' }}
+      className={`relative overflow-hidden p-7 transition-colors duration-300 ${
         t.rootBg
       } ${t.outerBorder} ${
         state.theme === 'endfield' || state.theme === 'phantom'
@@ -1326,13 +1410,6 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           : 'rounded-[32px]'
       }`}
     >
-      {/* Background Decorative Watermark */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute -right-6 top-12 text-6xl sm:text-7xl font-black font-tech tracking-tighter opacity-[0.04] -rotate-6 whitespace-nowrap"
-      >
-        {t.watermarkText}
-      </div>
       {state.theme === 'schale' && (
         <div
           aria-hidden="true"
@@ -1340,8 +1417,8 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
         />
       )}
 
-      {/* Top Header Bar: "星結帖 ホシムスビ·扩列卡" + Bespoke BrandLogo */}
-      <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-current/12">
+      {/* Top Poster Header Bar */}
+      <header className="relative z-10 flex items-center justify-between gap-3 pb-4 mb-5 border-b border-current/12">
         <div className="flex items-center gap-2.5 min-w-0">
           {state.theme === 'zzz' && (
             <span className="px-2 py-0.5 rounded-full bg-[#D8FA00] text-[#111215] text-[10.5px] font-black whitespace-nowrap shrink-0">
@@ -1371,7 +1448,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
             </span>
           )}
           <div className="min-w-0">
-            <div className={`text-sm sm:text-base font-black tracking-wide whitespace-nowrap ${t.textPrimary}`}>
+            <div className={`text-base font-black tracking-wide whitespace-nowrap ${t.textPrimary}`}>
               星結帖 ホシムスビ·扩列卡
             </div>
             <div className={`text-[10px] font-mono-tech tracking-widest whitespace-nowrap ${t.textMuted}`}>
@@ -1380,15 +1457,13 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           </div>
         </div>
 
-        {/* Right: Custom Japanese Brand Name & Logo */}
         <BrandLogo theme={state.theme} variant="card" />
       </header>
 
-      {/* Main Content Stage */}
+      {/* Main Poster Content Stage */}
       <div className="relative z-10 space-y-4">
-        {renderMainStage()}
+        {renderPosterMainStage()}
 
-        {/* Bottom Ordered Sections */}
         {state.layoutMode !== 'dossier' && (
           <div className="space-y-3.5 pt-1">
             {state.bottomOrder.map((secKey) => renderBottomSection(secKey))}
@@ -1396,12 +1471,40 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
         )}
       </div>
 
-      {/* Bottom Footer Signature */}
-      <footer className="relative z-10 mt-5 pt-3 border-t border-current/10 flex items-center justify-between gap-2 text-[10px] font-mono-tech opacity-60">
-        <span className="whitespace-nowrap">星結帖 ホシムスビ·扩列卡 // HOSHIMUSUBI</span>
-        <span className="whitespace-nowrap">
-          {state.nickname.trim() ? `@${state.nickname.trim()}` : 'READY FOR CONNECTION'}
-        </span>
+      {/* Bottom Footer Signature: Bottom-Left Version Badge + Bottom-Right "做同款" Promo QR */}
+      <footer className="relative z-10 mt-5 pt-3.5 border-t border-current/12 flex items-center justify-between gap-4">
+        <div className="flex flex-col gap-1 min-w-0 opacity-75">
+          <span className="inline-flex items-center gap-2 text-[10px] font-mono-tech whitespace-nowrap">
+            <span className="px-2 py-0.5 rounded-md bg-current/10 font-bold tracking-wider">
+              {CARD_VERSION}
+            </span>
+            <span className="font-semibold">星結帖 ホシムスビ·扩列卡 // HOSHIMUSUBI</span>
+          </span>
+          <span className={`text-[10px] font-mono-tech whitespace-nowrap ${t.textMuted}`}>
+            {state.nickname.trim() ? `CARD OWNER · @${state.nickname.trim()}` : 'READY FOR CONNECTION'}
+          </span>
+        </div>
+
+        {(() => {
+          const promoUrl = getPromoSiteUrl();
+          const displayHost = formatPromoDisplayUrl(promoUrl);
+          return (
+            <div className="flex items-center gap-2.5 shrink-0 pl-3.5 pr-2 py-1.5 rounded-2xl border border-current/14 bg-current/[0.04]">
+              <div className="text-right min-w-0">
+                <div className={`text-[11px] font-black tracking-wide whitespace-nowrap ${t.textPrimary}`}>
+                  做同款扩列卡 · 扫码直达
+                </div>
+                <div
+                  className={`text-[9.5px] font-mono-tech mt-0.5 whitespace-nowrap ${t.textMuted}`}
+                  title={promoUrl}
+                >
+                  {displayHost}
+                </div>
+              </div>
+              {promoUrl && <PromoQrCode value={promoUrl} size={48} />}
+            </div>
+          );
+        })()}
       </footer>
     </div>
   );

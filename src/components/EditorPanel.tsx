@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
@@ -14,6 +14,7 @@ import {
   Trash2,
   Upload,
   UserCheck,
+  UserRound,
 } from 'lucide-react';
 import {
   BottomSectionKey,
@@ -22,25 +23,22 @@ import {
   PhotoShowcaseItem,
   ValidationError,
 } from '../types/card';
-import {
-  DEMO_PHOTOS,
-  QUICK_SAMPLE_AVATARS,
-  THEME_METAS,
-  THUNDER_QUICK_TAGS,
-} from '../data/presets';
+import { THEME_METAS, THUNDER_QUICK_TAGS } from '../data/presets';
 import { deriveBirthInfo } from '../data/locations';
 import { MAX_SUPPLEMENT_LEN, MAX_THUNDER_LEN } from '../utils/validation';
 import { MbtiPicker } from './MbtiPicker';
 import { IpSelector } from './IpSelector';
 import { ModuleEditor } from './ModuleEditor';
 import { GenderIcon } from './GenderIcon';
+import { QqLogoIcon, WechatLogoIcon } from './SocialIcons';
+import { BgmAssetLibraryModal } from './BgmAssetLibraryModal';
 
 interface EditorPanelProps {
   state: FriendCardState;
   onChange: (patch: Partial<FriendCardState>) => void;
   errors: ValidationError[];
-  onFillDemo: () => void;
   onResetEmpty: () => void;
+  wideMode?: boolean;
 }
 
 const LAYOUT_OPTIONS: Array<{ id: LayoutMode; name: string; desc: string }> = [
@@ -65,12 +63,15 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   state,
   onChange,
   errors,
-  onFillDemo,
   onResetEmpty,
+  wideMode = false,
 }) => {
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const qrInputRef = useRef<HTMLInputElement | null>(null);
   const photosInputRef = useRef<HTMLInputElement | null>(null);
+  const replacePhotoInputRef = useRef<HTMLInputElement | null>(null);
+  const [replacingPhotoId, setReplacingPhotoId] = useState<string | null>(null);
+  const [avatarLibraryOpen, setAvatarLibraryOpen] = useState(false);
 
   const hasFieldError = (field: string) => errors.some((e) => e.field === field);
   const birthInfo = deriveBirthInfo(state.birthDate);
@@ -128,6 +129,36 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     }
   };
 
+  const handleReplaceSinglePhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const targetId = replacingPhotoId;
+    e.target.value = '';
+    if (!file || !targetId) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result;
+      if (typeof dataUrl !== 'string') return;
+      const img = new Image();
+      img.onload = () => {
+        const rawRatio =
+          img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 1.33;
+        const clampedRatio = Math.min(
+          2.0,
+          Math.max(0.58, Number(rawRatio.toFixed(2)))
+        );
+        onChange({
+          photos: state.photos.map((p) =>
+            p.id === targetId ? { ...p, image: dataUrl, ratio: clampedRatio } : p
+          ),
+        });
+        setReplacingPhotoId(null);
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleFileToDataUrl = (
     e: React.ChangeEvent<HTMLInputElement>,
     cb: (dataUrl: string) => void
@@ -162,7 +193,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
 
   return (
     <div className="space-y-5 pb-12">
-      {/* Quick Demo / Reset Banner */}
+      {/* Workspace Banner */}
       <div className="rounded-2xl bg-gradient-to-r from-indigo-500/15 via-sky-500/10 to-amber-500/15 border border-white/12 p-3.5 flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="text-xs font-bold text-white flex items-center gap-1.5">
@@ -170,18 +201,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             星結帖 ホシムスビ·扩列卡工作台
           </div>
           <p className="text-[11px] text-zinc-400 mt-0.5">
-            带 <span className="text-rose-400">*</span> 为导出前校验必填项，支持一键载入演示数据体验
+            带 <span className="text-rose-400">*</span> 为导出前校验必填项，番剧与角色支持直接从 Bangumi 素材库挑选
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onFillDemo}
-            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-black shadow-sm transition cursor-pointer flex items-center gap-1"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            填入示例档案
-          </button>
           <button
             type="button"
             onClick={onResetEmpty}
@@ -197,11 +220,15 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Palette className="w-4 h-4 text-amber-400" />
-            视觉风格主题（7 款二次元官网级设计规范）
+            视觉风格主题
           </h3>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div
+          className={`grid grid-cols-1 ${
+            wideMode ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'
+          } gap-2.5`}
+        >
           {THEME_METAS.map((t) => {
             const active = state.theme === t.id;
             return (
@@ -251,7 +278,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             <LayoutGrid className="w-3.5 h-3.5 text-sky-400" />
             整体构图版式
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {LAYOUT_OPTIONS.map((opt) => {
               const active = state.layoutMode === opt.id;
               return (
@@ -283,7 +310,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       >
         <h3 className="text-sm font-bold text-white flex items-center gap-2">
           <UserCheck className="w-4 h-4 text-sky-400" />
-          中枢个人档案（圆框头像 & 基础属性）
+          中枢个人档案
         </h3>
 
         {/* Avatar Upload */}
@@ -340,7 +367,15 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-white transition cursor-pointer flex items-center gap-1.5"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  选择本地头像图片
+                  上传本地头像
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAvatarLibraryOpen(true)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/35 transition cursor-pointer flex items-center gap-1.5"
+                >
+                  <UserRound className="w-3.5 h-3.5" />
+                  从角色库选头像
                 </button>
                 <input
                   ref={avatarInputRef}
@@ -353,29 +388,19 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 />
               </div>
 
-              {/* Quick Sample Avatars from repo */}
-              <div className="flex items-center gap-1.5 pt-0.5 overflow-x-auto">
-                <span className="text-[10px] text-zinc-500 shrink-0">快捷试用素材:</span>
-                {QUICK_SAMPLE_AVATARS.map((sample) => (
-                  <button
-                    key={sample.url}
-                    type="button"
-                    onClick={() => onChange({ avatar: sample.url })}
-                    title={`使用 ${sample.label}`}
-                    className={`w-6 h-6 rounded-full overflow-hidden border transition shrink-0 cursor-pointer ${
-                      state.avatar === sample.url
-                        ? 'border-amber-400 scale-110'
-                        : 'border-white/20 opacity-75 hover:opacity-100'
-                    }`}
-                  >
-                    <img
-                      src={sample.url}
-                      alt={sample.label}
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
+              <p className="text-[10.5px] text-zinc-500">
+                支持本地相册上传，或直接检索 Bangumi 二次元角色立绘作为头像
+              </p>
+
+              <BgmAssetLibraryModal
+                open={avatarLibraryOpen}
+                mode="character"
+                selectionMode="single"
+                title="从角色素材库挑选头像"
+                existingImages={state.avatar ? [state.avatar] : []}
+                onClose={() => setAvatarLibraryOpen(false)}
+                onSelectSingle={(asset) => onChange({ avatar: asset.image })}
+              />
             </div>
           </div>
         </div>
@@ -460,7 +485,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-amber-400" />
-              出生日期（自动推算年龄 + 星座）
+              出生日期
               <span className="text-rose-400">*</span>
             </label>
             {birthInfo.valid && (
@@ -522,7 +547,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               onChange={(e) => onChange({ showZodiac: e.target.checked })}
               className="rounded accent-amber-400"
             />
-            在扩列卡上同步展示推算出的星座徽章
+            展示星座
           </label>
         </div>
       </section>
@@ -604,17 +629,6 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     自动识别横竖比例并等高自适应排版（未上传时卡面自动隐藏）
                   </p>
                   <div className="flex items-center gap-1.5">
-                    {state.photos.length === 0 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onChange({ photos: structuredClone(DEMO_PHOTOS) })
-                        }
-                        className="px-2 py-1 rounded-lg text-[11px] bg-white/6 hover:bg-white/12 text-zinc-300 transition cursor-pointer"
-                      >
-                        载入示例场照
-                      </button>
-                    )}
                     {state.photos.length > 0 && (
                       <button
                         type="button"
@@ -641,6 +655,13 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       onChange={handleUploadPhotos}
                       className="hidden"
                     />
+                    <input
+                      ref={replacePhotoInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleReplaceSinglePhoto}
+                      className="hidden"
+                    />
                   </div>
                 </div>
 
@@ -651,11 +672,24 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                         key={photo.id}
                         className="flex items-center gap-2 p-2 rounded-lg bg-[#101217] border border-white/10"
                       >
-                        <img
-                          src={photo.image}
-                          alt={photo.caption || `照片 ${pIdx + 1}`}
-                          className="w-12 h-12 rounded-md object-cover bg-black/40 shrink-0 border border-white/10"
-                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReplacingPhotoId(photo.id);
+                            replacePhotoInputRef.current?.click();
+                          }}
+                          title="点击更换此照片"
+                          className="relative w-12 h-12 rounded-md overflow-hidden bg-black/40 shrink-0 border border-white/15 hover:border-sky-400 group cursor-pointer"
+                        >
+                          <img
+                            src={photo.image}
+                            alt={photo.caption || `照片 ${pIdx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                          <span className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+                            <Camera className="w-3.5 h-3.5 text-white" />
+                          </span>
+                        </button>
                         <div className="flex-1 min-w-0 space-y-1">
                           <input
                             type="text"
@@ -673,9 +707,16 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                             className="w-full rounded bg-black/35 border border-white/10 px-2 py-1 text-[11px] text-white placeholder:text-zinc-600 focus:outline-none focus:border-sky-400"
                           />
                           <div className="flex items-center justify-between text-[10px] text-zinc-500">
-                            <span>
-                              比例 {photo.ratio >= 1.15 ? '横图' : photo.ratio <= 0.88 ? '竖图' : '方图'}
-                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReplacingPhotoId(photo.id);
+                                replacePhotoInputRef.current?.click();
+                              }}
+                              className="text-sky-400 hover:text-sky-300 font-medium cursor-pointer"
+                            >
+                              换图 · {photo.ratio >= 1.15 ? '横' : photo.ratio <= 0.88 ? '竖' : '方'}
+                            </button>
                             <div className="flex items-center gap-1">
                               <button
                                 type="button"
@@ -839,66 +880,57 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 {OrderButtons}
               </div>
 
-              <div className="grid grid-cols-3 gap-1.5 bg-[#101217] p-1 rounded-lg border border-white/10">
-                {(['QQ', '微信', '双平台 / 其他'] as const).map((plat) => (
-                  <button
-                    key={plat}
-                    type="button"
-                    onClick={() =>
-                      onChange({
-                        contact: { ...state.contact, platform: plat },
-                      })
-                    }
-                    className={`py-1.5 rounded-md text-xs font-bold transition cursor-pointer ${
-                      state.contact.platform === plat
-                        ? 'bg-emerald-500 text-black'
-                        : 'text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    {plat}
-                  </button>
-                ))}
-              </div>
-
+              {/* Vector Logo Account Inputs (Figure 3 QQ & Figure 4 WeChat — no text labels) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-[11px] text-zinc-400 mb-1">
-                    {state.contact.platform === '微信' ? '微信号' : 'QQ号 / 主账号'}
-                  </label>
+                <div className="flex items-center gap-2 rounded-lg bg-[#101217] border border-white/12 px-2.5 py-2 focus-within:border-sky-400 transition">
+                  <QqLogoIcon className="w-4 h-4" colored />
                   <input
                     type="text"
                     maxLength={30}
-                    value={state.contact.account}
+                    value={state.contact.qq}
                     onChange={(e) =>
                       onChange({
-                        contact: { ...state.contact, account: e.target.value },
+                        contact: { ...state.contact, qq: e.target.value },
                       })
                     }
-                    placeholder="填写号码（或仅上传右侧二维码）"
-                    className="w-full rounded-lg bg-[#101217] border border-white/12 px-2.5 py-2 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-emerald-400"
+                    placeholder="输入号码（选填其一）"
+                    className="w-full bg-transparent text-xs text-white placeholder:text-zinc-600 focus:outline-none"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-[11px] text-zinc-400 mb-1">
-                    备用联系方式 / 扩列暗号（选填）
-                  </label>
+                <div className="flex items-center gap-2 rounded-lg bg-[#101217] border border-white/12 px-2.5 py-2 focus-within:border-emerald-400 transition">
+                  <WechatLogoIcon className="w-4.5 h-4.5" colored />
                   <input
                     type="text"
-                    maxLength={32}
-                    value={state.contact.secondAccount}
+                    maxLength={30}
+                    value={state.contact.wechat}
                     onChange={(e) =>
                       onChange({
-                        contact: {
-                          ...state.contact,
-                          secondAccount: e.target.value,
-                        },
+                        contact: { ...state.contact, wechat: e.target.value },
                       })
                     }
-                    placeholder="如：WX: xxx / 备注来意"
-                    className="w-full rounded-lg bg-[#101217] border border-white/12 px-2.5 py-2 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-emerald-400"
+                    placeholder="输入账号（选填其一）"
+                    className="w-full bg-transparent text-xs text-white placeholder:text-zinc-600 focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <input
+                  type="text"
+                  maxLength={32}
+                  value={state.contact.note}
+                  onChange={(e) =>
+                    onChange({
+                      contact: {
+                        ...state.contact,
+                        note: e.target.value,
+                      },
+                    })
+                  }
+                  placeholder="扩列暗号 / 备注说明（选填，如：备注圈名秒通过）"
+                  className="w-full rounded-lg bg-[#101217] border border-white/12 px-2.5 py-2 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-emerald-400"
+                />
               </div>
 
               {/* QR Upload Box */}
@@ -921,7 +953,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 <div className="flex-1 min-w-0 space-y-1.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-zinc-200">
-                      上传微信 / QQ 二维码（推荐）
+                      上传扩列二维码（选填其一）
                     </span>
                     {state.contact.qrCode && (
                       <button

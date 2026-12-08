@@ -52,11 +52,10 @@ export interface PhotoShowcaseItem {
 }
 
 export interface ContactInfo {
-  platform: 'QQ' | '微信' | '双平台 / 其他';
-  account: string;
-  secondAccount: string;
+  qq: string;
+  wechat: string;
+  note: string;
   qrCode: string;
-  qrLabel: string;
 }
 
 export interface FriendCardState {

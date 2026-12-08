@@ -2,7 +2,6 @@ import {
   FriendCardState,
   InterestModule,
   ModuleKey,
-  PhotoShowcaseItem,
   ThemeId,
 } from '../types/card';
 
@@ -86,18 +85,10 @@ export const INITIAL_MODULES: Record<ModuleKey, InterestModule> = {
   watch: {
     key: 'watch',
     label: '我看',
-    enLabel: 'ANIME & ESPORTS',
+    enLabel: 'ANIME',
     enabled: true,
     aspect: 'poster',
-    items: [
-      { id: 'w-mygo', title: "It's MyGO!!!!!", image: '/presets/watch/mygo.jpg', enabled: true, fit: 'cover' },
-      { id: 'w-mujica', title: 'Ave Mujica', image: '/presets/watch/avemujica.jpg', enabled: true, fit: 'cover' },
-      { id: 'w-gbc', title: 'GIRLS BAND CRY', image: '/presets/watch/gbc.jpg', enabled: true, fit: 'cover' },
-      { id: 'w-jjk', title: '咒术回战', image: '/presets/watch/jjk.jpg', enabled: true, fit: 'cover' },
-      { id: 'w-kimetsu', title: '鬼灭之刃', image: '/presets/watch/kimetsu.jpg', enabled: true, fit: 'cover' },
-      { id: 'w-naruto', title: '火影忍者', image: '/presets/watch/naruto.jpg', enabled: true, fit: 'cover' },
-      { id: 'w-lols', title: 'LOL 全球总决赛', image: '/presets/watch/lol-worlds.png', enabled: true, fit: 'contain' },
-    ],
+    items: [],
   },
   listen: {
     key: 'listen',
@@ -105,13 +96,7 @@ export const INITIAL_MODULES: Record<ModuleKey, InterestModule> = {
     enLabel: 'DISCOGRAPHY',
     enabled: true,
     aspect: 'square',
-    items: [
-      { id: 'l-mygo', title: '迷星叫 / MyGO!!!!!', image: '/presets/listen/mygo-ost.jpg', enabled: true, fit: 'cover' },
-      { id: 'l-mujica', title: 'Ave Mujica', image: '/presets/listen/avemujica-ost.jpg', enabled: true, fit: 'cover' },
-      { id: 'l-gbc', title: '刺梨 Togenashi', image: '/presets/listen/gbc-ost.jpg', enabled: true, fit: 'cover' },
-      { id: 'l-yoru', title: 'ヨルシカ Yorushika', image: '/presets/listen/yorushika.png', enabled: true, fit: 'cover' },
-      { id: 'l-wuwa', title: '鸣潮先约电台', image: '/presets/listen/wuwa-radio.jpg', enabled: true, fit: 'cover' },
-    ],
+    items: [],
   },
   oshi: {
     key: 'oshi',
@@ -119,13 +104,7 @@ export const INITIAL_MODULES: Record<ModuleKey, InterestModule> = {
     enLabel: 'MY OSHI',
     enabled: true,
     aspect: 'avatar',
-    items: [
-      { id: 'o-486', title: '安和昴 (486)', image: '/presets/oshi/subaru-486.png', enabled: true, fit: 'cover' },
-      { id: 'o-taki', title: '椎名立希', image: '/presets/oshi/taki.png', enabled: true, fit: 'cover' },
-      { id: 'o-chisaki', title: '千咲', image: '/presets/oshi/chisaki.png', enabled: true, fit: 'cover' },
-      { id: 'o-shinku', title: '真红', image: '/presets/oshi/shinku.png', enabled: true, fit: 'cover' },
-      { id: 'o-green', title: '森灵少女', image: '/presets/oshi/green-girl.png', enabled: true, fit: 'cover' },
-    ],
+    items: [],
   },
   play: {
     key: 'play',
@@ -133,36 +112,9 @@ export const INITIAL_MODULES: Record<ModuleKey, InterestModule> = {
     enLabel: 'GAMING',
     enabled: true,
     aspect: 'icon',
-    items: [
-      { id: 'p-wuwa', title: '鸣潮', image: '/presets/play/wuwa.png', enabled: true, fit: 'cover' },
-      { id: 'p-nte', title: '异环', image: '/presets/play/nte.png', enabled: true, fit: 'cover' },
-      { id: 'p-lol', title: '英雄联盟', image: '/presets/play/lol.svg', enabled: true, fit: 'contain' },
-      { id: 'p-steam', title: 'Steam', image: '/presets/play/steam.svg', enabled: true, fit: 'cover' },
-      { id: 'p-ournotes', title: 'OurNotes', image: '/presets/play/ournotes.png', enabled: true, fit: 'cover' },
-    ],
+    items: [],
   },
 };
-
-export const DEMO_PHOTOS: PhotoShowcaseItem[] = [
-  {
-    id: 'demo-photo-1',
-    image: '/presets/cos/cos-sample-1.jpg',
-    caption: '漫展场照 · 01',
-    ratio: 1.5,
-  },
-  {
-    id: 'demo-photo-2',
-    image: '/presets/cos/cos-sample-3.jpg',
-    caption: 'COS 返图 · 02',
-    ratio: 1.5,
-  },
-  {
-    id: 'demo-photo-3',
-    image: '/presets/cos/cos-sample-2.jpg',
-    caption: '日常记录 · 03',
-    ratio: 1.5,
-  },
-];
 
 export const THUNDER_QUICK_TAGS: string[] = [
   '拒大众雷',
@@ -171,15 +123,6 @@ export const THUNDER_QUICK_TAGS: string[] = [
   '拒躺列不互动',
   '慢热但熟了超话痨',
   '婉拒无备注直加',
-];
-
-export const QUICK_SAMPLE_AVATARS = [
-  { label: '立希头像', url: '/presets/oshi/taki.png' },
-  { label: '486头像', url: '/presets/oshi/subaru-486.png' },
-  { label: '千咲头像', url: '/presets/oshi/chisaki.png' },
-  { label: '真红头像', url: '/presets/oshi/shinku.png' },
-  { label: 'COS场照①', url: '/presets/cos/cos-sample-1.jpg' },
-  { label: 'COS场照②', url: '/presets/cos/cos-sample-2.jpg' },
 ];
 
 export function createInitialState(): FriendCardState {
@@ -209,54 +152,10 @@ export function createInitialState(): FriendCardState {
     thunderPoints: '',
     supplement: '',
     contact: {
-      platform: 'QQ',
-      account: '',
-      secondAccount: '',
+      qq: '',
+      wechat: '',
+      note: '',
       qrCode: '',
-      qrLabel: '扫码扩列 // ADD FRIEND',
-    },
-  };
-}
-
-export function createDemoState(currentTheme?: ThemeId): FriendCardState {
-  return {
-    theme: currentTheme || 'zzz',
-    layoutMode: 'orbit',
-    avatar: '/presets/oshi/taki.png',
-    nickname: '星海漫游者',
-    gender: '男',
-    mbti: ['I', 'N', 'T', 'J'],
-    ips: [
-      {
-        id: 'ip-1',
-        regionType: 'domestic',
-        province: '上海市',
-        city: '徐汇区',
-        country: '',
-      },
-      {
-        id: 'ip-2',
-        regionType: 'overseas',
-        province: '',
-        city: '东京',
-        country: '日本',
-      },
-    ],
-    birthDate: '2001-05-20',
-    ageDisplayMode: 'age',
-    showZodiac: true,
-    modules: structuredClone(INITIAL_MODULES),
-    moduleOrder: ['watch', 'listen', 'oshi', 'play'],
-    photos: structuredClone(DEMO_PHOTOS),
-    bottomOrder: ['photos', 'thunder', 'supplement', 'contact'],
-    thunderPoints: '拒大众雷、拒角色无脑黑与贴脸KY；慢热型选手，熟了能连麦打游戏聊新番到天亮，婉拒加了零互动躺列！',
-    supplement: '三次元偶尔跑漫展出COS / 练电吉他翻弹少女乐队曲目 / Steam全成就党 & 鸣潮满星玩家，欢迎同好扩列连麦开黑！',
-    contact: {
-      platform: 'QQ',
-      account: '1049283756',
-      secondAccount: 'WX: StarRail_2077',
-      qrCode: '',
-      qrLabel: '备注圈名秒通过',
     },
   };
 }

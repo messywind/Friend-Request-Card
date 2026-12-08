@@ -25,5 +25,8 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 
-# Local raw assets (processed assets live in public/presets/)
+# Cloudflare Wrangler local state
+.wrangler/
+
+# Local raw assets (never committed)
 扩列卡/

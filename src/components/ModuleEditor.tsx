@@ -2,16 +2,20 @@ import React, { useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  Camera,
   Check,
   Eye,
   EyeOff,
+  Film,
   ImagePlus,
+  Library,
   Maximize2,
-  RotateCcw,
+  RefreshCw,
   Trash2,
+  UserRound,
 } from 'lucide-react';
 import { InterestModule, MediaCardItem, ModuleKey } from '../types/card';
-import { INITIAL_MODULES } from '../data/presets';
+import { BgmAssetLibraryModal, SelectedBgmAsset } from './BgmAssetLibraryModal';
 
 interface ModuleEditorProps {
   modules: Record<ModuleKey, InterestModule>;
@@ -31,7 +35,23 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
   hasError,
 }) => {
   const [activeTab, setActiveTab] = useState<ModuleKey>('watch');
+  const [replacingItemId, setReplacingItemId] = useState<string | null>(null);
+  const [libraryModal, setLibraryModal] = useState<{
+    open: boolean;
+    mode: 'anime' | 'character';
+    selectionMode: 'multi' | 'single';
+    targetItemId?: string;
+  }>({
+    open: false,
+    mode: 'anime',
+    selectionMode: 'multi',
+  });
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const replaceInputRef = useRef<HTMLInputElement | null>(null);
+
+  const supportsBgmLibrary = activeTab === 'watch' || activeTab === 'oshi';
+  const activeLibraryMode: 'anime' | 'character' =
+    activeTab === 'oshi' ? 'character' : 'anime';
 
   const validModuleCount = moduleOrder.filter((k) => {
     const m = modules[k];
@@ -76,54 +96,147 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
     });
   };
 
-  const handleUploadCard = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Atomic multi-file upload for new cards
+  const handleUploadCard = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-
-    Array.from(files).forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result !== 'string') return;
-        const cleanName = file.name.replace(/\.[^.]+$/, '').slice(0, 18) || '新卡片';
-        const newItem: MediaCardItem = {
-          id: `${activeTab}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          title: cleanName,
-          image: reader.result,
-          enabled: true,
-          fit: 'cover',
-        };
-        onChangeModules({
-          ...modules,
-          [activeTab]: {
-            ...modules[activeTab],
-            enabled: true,
-            items: [...modules[activeTab].items, newItem],
-          },
-        });
-      };
-      reader.readAsDataURL(file);
-    });
-
+    const fileList = Array.from(files);
     e.target.value = '';
+
+    const loaded = await Promise.all(
+      fileList.map(
+        (file) =>
+          new Promise<MediaCardItem | null>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              if (typeof reader.result !== 'string') {
+                resolve(null);
+                return;
+              }
+              const cleanName =
+                file.name.replace(/\.[^.]+$/, '').slice(0, 18) || '新卡片';
+              resolve({
+                id: `${activeTab}-${Date.now()}-${Math.random()
+                  .toString(36)
+                  .slice(2, 6)}`,
+                title: cleanName,
+                image: reader.result,
+                enabled: true,
+                fit: 'cover',
+              });
+            };
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(file);
+          })
+      )
+    );
+
+    const validNewItems = loaded.filter((x): x is MediaCardItem => x !== null);
+    if (validNewItems.length > 0) {
+      onChangeModules({
+        ...modules,
+        [activeTab]: {
+          ...modules[activeTab],
+          enabled: true,
+          items: [...modules[activeTab].items, ...validNewItems],
+        },
+      });
+    }
   };
 
-  const resetCurrentModule = () => {
-    updateModule(activeTab, structuredClone(INITIAL_MODULES[activeTab]));
+  // Trigger in-place image replacement for an existing card item
+  const triggerReplaceImage = (itemId: string) => {
+    setReplacingItemId(itemId);
+    replaceInputRef.current?.click();
+  };
+
+  const handleReplaceImageFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const targetId = replacingItemId;
+    e.target.value = '';
+    if (!file || !targetId) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        updateItem(targetId, { image: reader.result });
+      }
+      setReplacingItemId(null);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const clearCurrentModule = () => {
+    updateModule(activeTab, { items: [] });
+  };
+
+  const openLibraryForAdd = () => {
+    setLibraryModal({
+      open: true,
+      mode: activeLibraryMode,
+      selectionMode: 'multi',
+    });
+  };
+
+  const openLibraryForReplace = (itemId: string) => {
+    setLibraryModal({
+      open: true,
+      mode: activeLibraryMode,
+      selectionMode: 'single',
+      targetItemId: itemId,
+    });
+  };
+
+  const handleLibraryAddMultiple = (assets: SelectedBgmAsset[]) => {
+    if (assets.length === 0) return;
+    const newItems: MediaCardItem[] = assets.map((asset, idx) => ({
+      id: `${activeTab}-bgm-${asset.sourceId}-${Date.now()}-${idx}`,
+      title: asset.title,
+      image: asset.image,
+      enabled: true,
+      fit: 'cover',
+    }));
+    onChangeModules({
+      ...modules,
+      [activeTab]: {
+        ...modules[activeTab],
+        enabled: true,
+        items: [...modules[activeTab].items, ...newItems],
+      },
+    });
+  };
+
+  const handleLibraryReplaceSingle = (asset: SelectedBgmAsset) => {
+    if (!libraryModal.targetItemId) return;
+    updateItem(libraryModal.targetItemId, {
+      image: asset.image,
+      title: asset.title,
+      fit: 'cover',
+    });
   };
 
   return (
     <div
-      className={`rounded-2xl bg-[#15171d] border p-4 space-y-4 transition ${
+      className={`rounded-2xl bg-[#15171d] border p-3.5 sm:p-4 space-y-4 transition ${
         hasError ? 'border-rose-500/80' : 'border-white/10'
       }`}
     >
+      {/* Hidden single-file input for replacing any existing item's image */}
+      <input
+        ref={replaceInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleReplaceImageFile}
+        className="hidden"
+      />
+
       {/* Status Banner */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 className="text-sm font-bold text-white flex items-center gap-2">
-            四周兴趣展示矩阵
+          <h4 className="text-sm font-bold text-white flex flex-wrap items-center gap-2">
+            <span>四周兴趣展示矩阵</span>
             <span
-              className={`text-[11px] px-2 py-0.5 rounded-full font-mono-tech ${
+              className={`text-[11px] px-2 py-0.5 rounded-full font-mono-tech whitespace-nowrap ${
                 validModuleCount >= 2
                   ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                   : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
@@ -133,7 +246,7 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
             </span>
           </h4>
           <p className="text-[11px] text-zinc-400 mt-0.5">
-            已自动载入「扩列卡」目录素材，支持自由开关、改名、排序或上传新图片卡片
+            「我看」「我推」支持从 Bangumi 素材库检索挑选，所有模块均支持本地上传、换图与自由排序
           </p>
         </div>
       </div>
@@ -141,7 +254,7 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
       {/* Module Order & Quick Enable Row */}
       <div className="space-y-1.5">
         <div className="text-[11px] font-medium text-zinc-400">
-          模块排版象限顺序（点击切换编辑，箭头调整位置）：
+          模块排版顺位（点击切换编辑，箭头调整位置）：
         </div>
         <div className="grid grid-cols-2 gap-2">
           {moduleOrder.map((key, idx) => {
@@ -162,7 +275,7 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={`w-2 h-2 rounded-full ${
+                      className={`w-2 h-2 rounded-full shrink-0 ${
                         mod.enabled && activeCount > 0 ? 'bg-emerald-400' : 'bg-zinc-600'
                       }`}
                     />
@@ -210,49 +323,68 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
       {/* Active Module Detail Editor */}
       <div className="rounded-xl bg-[#101217] border border-white/8 p-3 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/8">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() =>
-                updateModule(activeTab, { enabled: !currentModule.enabled })
-              }
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                currentModule.enabled
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                  : 'bg-zinc-800 text-zinc-400 border border-white/10'
-              }`}
-            >
-              {currentModule.enabled ? (
-                <>
-                  <Eye className="w-3.5 h-3.5" />
-                  「{currentModule.label}」已开启展示
-                </>
-              ) : (
-                <>
-                  <EyeOff className="w-3.5 h-3.5" />
-                  「{currentModule.label}」已隐藏
-                </>
-              )}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() =>
+              updateModule(activeTab, { enabled: !currentModule.enabled })
+            }
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+              currentModule.enabled
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                : 'bg-zinc-800 text-zinc-400 border border-white/10'
+            }`}
+          >
+            {currentModule.enabled ? (
+              <>
+                <Eye className="w-3.5 h-3.5" />
+                「{currentModule.label}」展示中
+              </>
+            ) : (
+              <>
+                <EyeOff className="w-3.5 h-3.5" />
+                「{currentModule.label}」已隐藏
+              </>
+            )}
+          </button>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={resetCurrentModule}
-              title="恢复默认预置卡片"
-              className="px-2 py-1 rounded-lg text-[11px] text-zinc-400 hover:text-white bg-white/5 hover:bg-white/10 flex items-center gap-1 transition cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" />
-              重置本组
-            </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {currentModule.items.length > 0 && (
+              <button
+                type="button"
+                onClick={clearCurrentModule}
+                title="清空当前模块全部卡片"
+                className="px-2 py-1.5 rounded-lg text-[11px] text-zinc-400 hover:text-rose-300 bg-white/5 hover:bg-rose-500/15 flex items-center gap-1 transition cursor-pointer"
+              >
+                <Trash2 className="w-3 h-3" />
+                清空
+              </button>
+            )}
+            {supportsBgmLibrary && (
+              <button
+                type="button"
+                onClick={openLibraryForAdd}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-black flex items-center gap-1 shadow-sm transition cursor-pointer"
+              >
+                {activeTab === 'watch' ? (
+                  <>
+                    <Film className="w-3.5 h-3.5" />
+                    番剧素材库
+                  </>
+                ) : (
+                  <>
+                    <UserRound className="w-3.5 h-3.5" />
+                    角色素材库
+                  </>
+                )}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-white flex items-center gap-1 transition cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-white flex items-center gap-1 transition cursor-pointer"
             >
               <ImagePlus className="w-3.5 h-3.5" />
-              添加图片卡片
+              本地上传
             </button>
             <input
               ref={fileInputRef}
@@ -265,85 +397,142 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
           </div>
         </div>
 
-        {/* Cards List */}
+        {/* Cards List — Mobile-Friendly 2-row responsive card item + 1-click Image Replace */}
         {currentModule.items.length === 0 ? (
-          <div className="py-6 text-center text-xs text-zinc-500">
-            当前模块暂无卡片，点击右上角「添加图片卡片」或「重置本组」
+          <div className="py-6 px-3 text-center space-y-2.5">
+            <p className="text-xs text-zinc-500">
+              {supportsBgmLibrary
+                ? `当前「${currentModule.label}」模块暂无卡片，可从 Bangumi 素材库秒选或上传本地图片`
+                : `当前「${currentModule.label}」模块暂无卡片，点击下方按钮上传本地图片`}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {supportsBgmLibrary && (
+                <button
+                  type="button"
+                  onClick={openLibraryForAdd}
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-black inline-flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <Library className="w-3.5 h-3.5" />
+                  {activeTab === 'watch' ? '打开番剧封面素材库' : '打开二次元角色素材库'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/8 hover:bg-white/14 text-zinc-200 border border-white/10 inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <ImagePlus className="w-3.5 h-3.5" />
+                上传本地图片
+              </button>
+            </div>
           </div>
         ) : (
-          <div className="space-y-2 max-h-68 overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
             {currentModule.items.map((item, idx) => (
               <div
                 key={item.id}
-                className={`flex items-center gap-2.5 p-2 rounded-lg border transition ${
+                className={`p-2 rounded-xl border transition flex flex-col sm:flex-row sm:items-center gap-2 ${
                   item.enabled
                     ? 'bg-[#191c24] border-white/10'
                     : 'bg-[#14161c] border-white/5 opacity-55'
                 }`}
               >
-                {/* Toggle check */}
-                <button
-                  type="button"
-                  onClick={() => updateItem(item.id, { enabled: !item.enabled })}
-                  title={item.enabled ? '点击隐藏此卡片' : '点击显示此卡片'}
-                  className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition cursor-pointer ${
-                    item.enabled
-                      ? 'bg-sky-500 text-white'
-                      : 'bg-zinc-800 border border-white/15 text-transparent'
-                  }`}
-                >
-                  <Check className="w-3.5 h-3.5" />
-                </button>
+                {/* Row 1 (Mobile) / Left (Desktop): Check + Clickable Replaceable Thumbnail + Title Input */}
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => updateItem(item.id, { enabled: !item.enabled })}
+                    title={item.enabled ? '点击隐藏此卡片' : '点击显示此卡片'}
+                    className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 transition cursor-pointer ${
+                      item.enabled
+                        ? 'bg-sky-500 text-white'
+                        : 'bg-zinc-800 border border-white/15 text-transparent'
+                    }`}
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                  </button>
 
-                {/* Thumbnail */}
-                <img
-                  src={item.image}
-                  alt={item.title}
-                  className={`w-9 h-9 rounded-md bg-black/50 border border-white/10 shrink-0 ${
-                    item.fit === 'contain' ? 'object-contain p-0.5' : 'object-cover'
-                  }`}
-                />
+                  {/* Clickable Thumbnail to Replace Image */}
+                  <button
+                    type="button"
+                    onClick={() => triggerReplaceImage(item.id)}
+                    title="点击更换此卡片图片"
+                    className="relative w-10 h-10 rounded-lg bg-black/50 border border-white/15 hover:border-sky-400 shrink-0 overflow-hidden group cursor-pointer"
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      className={`w-full h-full ${
+                        item.fit === 'contain' ? 'object-contain p-0.5' : 'object-cover'
+                      }`}
+                    />
+                    <span className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+                      <Camera className="w-3.5 h-3.5 text-white" />
+                    </span>
+                  </button>
 
-                {/* Editable card title */}
-                <input
-                  type="text"
-                  value={item.title}
-                  maxLength={22}
-                  onChange={(e) => updateItem(item.id, { title: e.target.value })}
-                  placeholder="卡片标题"
-                  className="min-w-0 flex-1 bg-black/30 border border-white/10 rounded-md px-2 py-1 text-xs text-white focus:outline-none focus:border-sky-400"
-                />
+                  {/* Editable card title */}
+                  <input
+                    type="text"
+                    value={item.title}
+                    maxLength={22}
+                    onChange={(e) => updateItem(item.id, { title: e.target.value })}
+                    placeholder="卡片标题"
+                    className="min-w-0 flex-1 bg-black/35 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400"
+                  />
+                </div>
 
-                {/* Fit mode toggle (cover vs contain for logos) */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateItem(item.id, {
-                      fit: item.fit === 'contain' ? 'cover' : 'contain',
-                    })
-                  }
-                  title={
-                    item.fit === 'contain'
-                      ? '当前：完整容纳图标（点击切换为裁切铺满）'
-                      : '当前：裁切铺满（点击切换为完整容纳图标）'
-                  }
-                  className={`px-1.5 py-1 rounded text-[10px] border transition shrink-0 cursor-pointer flex items-center gap-0.5 ${
-                    item.fit === 'contain'
-                      ? 'border-amber-400/50 text-amber-300 bg-amber-500/10'
-                      : 'border-white/10 text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  <Maximize2 className="w-2.5 h-2.5" />
-                  {item.fit === 'contain' ? '完整' : '铺满'}
-                </button>
+                {/* Row 2 (Mobile) / Right (Desktop): Library Swap + Replace Image + Fit Toggle + Order + Delete */}
+                <div className="flex items-center justify-end gap-1 pl-7 sm:pl-0 shrink-0">
+                  {supportsBgmLibrary && (
+                    <button
+                      type="button"
+                      onClick={() => openLibraryForReplace(item.id)}
+                      title="从素材库替换此卡片"
+                      className="px-2 py-1 rounded-md text-[11px] bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
+                    >
+                      <Library className="w-2.5 h-2.5" />
+                      库换
+                    </button>
+                  )}
 
-                {/* Order & Delete */}
-                <div className="flex items-center gap-0.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => triggerReplaceImage(item.id)}
+                    title="上传本地图片替换"
+                    className="px-2 py-1 rounded-md text-[11px] bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-400/30 flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
+                  >
+                    <RefreshCw className="w-2.5 h-2.5" />
+                    换图
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateItem(item.id, {
+                        fit: item.fit === 'contain' ? 'cover' : 'contain',
+                      })
+                    }
+                    title={
+                      item.fit === 'contain'
+                        ? '当前：完整容纳图标（点击切换为裁切铺满）'
+                        : '当前：裁切铺满（点击切换为完整容纳图标）'
+                    }
+                    className={`px-2 py-1 rounded-md text-[11px] border transition shrink-0 cursor-pointer flex items-center gap-0.5 whitespace-nowrap ${
+                      item.fit === 'contain'
+                        ? 'border-amber-400/50 text-amber-300 bg-amber-500/10'
+                        : 'border-white/10 text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    <Maximize2 className="w-2.5 h-2.5" />
+                    {item.fit === 'contain' ? '完整' : '铺满'}
+                  </button>
+
                   <button
                     type="button"
                     disabled={idx === 0}
                     onClick={() => moveItem(idx, -1)}
-                    className="p-1 text-zinc-400 hover:text-white disabled:opacity-25 cursor-pointer"
+                    className="p-1.5 rounded-md hover:bg-white/8 text-zinc-400 hover:text-white disabled:opacity-25 cursor-pointer"
                   >
                     <ArrowUp className="w-3.5 h-3.5" />
                   </button>
@@ -351,14 +540,14 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
                     type="button"
                     disabled={idx === currentModule.items.length - 1}
                     onClick={() => moveItem(idx, 1)}
-                    className="p-1 text-zinc-400 hover:text-white disabled:opacity-25 cursor-pointer"
+                    className="p-1.5 rounded-md hover:bg-white/8 text-zinc-400 hover:text-white disabled:opacity-25 cursor-pointer"
                   >
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => removeItem(item.id)}
-                    className="p-1 text-zinc-500 hover:text-rose-400 cursor-pointer"
+                    className="p-1.5 rounded-md hover:bg-rose-500/15 text-zinc-500 hover:text-rose-400 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -368,6 +557,26 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
           </div>
         )}
       </div>
+
+      {/* Bangumi Asset Library Modal (Anime Covers & Characters) */}
+      <BgmAssetLibraryModal
+        open={libraryModal.open}
+        mode={libraryModal.mode}
+        selectionMode={libraryModal.selectionMode}
+        title={
+          libraryModal.selectionMode === 'single'
+            ? libraryModal.mode === 'anime'
+              ? '从番剧素材库替换封面'
+              : '从角色素材库替换人物'
+            : libraryModal.mode === 'anime'
+              ? '番剧封面素材库（我看）'
+              : '二次元角色素材库（我推）'
+        }
+        existingImages={currentModule.items.map((i) => i.image)}
+        onClose={() => setLibraryModal((prev) => ({ ...prev, open: false }))}
+        onSelectSingle={handleLibraryReplaceSingle}
+        onSelectMultiple={handleLibraryAddMultiple}
+      />
     </div>
   );
 };

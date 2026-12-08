@@ -4,6 +4,7 @@ import { ThemeId } from '../types/card';
 interface BrandLogoProps {
   theme?: ThemeId;
   variant?: 'navbar' | 'card';
+  compact?: boolean;
 }
 
 /**
@@ -14,6 +15,7 @@ interface BrandLogoProps {
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   theme = 'astral',
   variant = 'card',
+  compact = false,
 }) => {
   const palette = (() => {
     if (variant === 'navbar') {
@@ -100,14 +102,16 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   const st = 'iconStarOverride' in palette && palette.iconStarOverride ? palette.iconStarOverride : palette.star;
 
   return (
-    <div className="inline-flex items-center gap-2 select-none shrink-0 whitespace-nowrap">
+    <div className="inline-flex items-center gap-1.5 sm:gap-2 select-none shrink-0 whitespace-nowrap">
       {/* Custom Astrolabe + Musubi Knot SVG Emblem */}
       <div
-        className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${palette.bg}`}
+        className={`${
+          compact ? 'w-7 h-7 rounded-lg' : 'w-8 h-8 rounded-xl'
+        } border flex items-center justify-center shrink-0 ${palette.bg}`}
       >
         <svg
           viewBox="0 0 36 36"
-          className="w-6 h-6 overflow-visible"
+          className={`${compact ? 'w-5 h-5' : 'w-6 h-6'} overflow-visible`}
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
@@ -148,20 +152,26 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
       {/* Japanese Kanji + Katakana Brand Lockup */}
       <div className="flex flex-col leading-none">
-        <div className="flex items-baseline gap-1.5 whitespace-nowrap">
+        <div className="flex items-baseline gap-1 sm:gap-1.5 whitespace-nowrap">
           <span
-            className={`text-sm font-black tracking-wider whitespace-nowrap ${palette.kanji}`}
+            className={`${
+              compact ? 'text-xs' : 'text-sm'
+            } font-black tracking-wider whitespace-nowrap ${palette.kanji}`}
           >
             星結帖
           </span>
           <span
-            className={`text-[9.5px] font-bold tracking-widest whitespace-nowrap ${palette.kana}`}
+            className={`${
+              compact ? 'hidden xs:inline text-[8.5px]' : 'text-[9.5px]'
+            } font-bold tracking-widest whitespace-nowrap ${palette.kana}`}
           >
             ホシムスビ
           </span>
         </div>
         <span
-          className={`text-[8.5px] font-mono-tech tracking-[0.16em] opacity-65 mt-0.5 whitespace-nowrap ${palette.kanji}`}
+          className={`${
+            compact ? 'text-[7.5px]' : 'text-[8.5px]'
+          } font-mono-tech tracking-[0.14em] opacity-65 mt-0.5 whitespace-nowrap ${palette.kanji}`}
         >
           HOSHIMUSUBI
         </span>

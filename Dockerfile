@@ -7,6 +7,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
+# Optional public site URL embedded into the card's "做同款" QR code & footer
+ARG VITE_SITE_URL=""
+ENV VITE_SITE_URL=${VITE_SITE_URL}
+
 # Copy source files and build production bundle
 COPY index.html tsconfig.json vite.config.ts ./
 COPY public ./public

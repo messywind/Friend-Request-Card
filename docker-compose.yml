@@ -3,6 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        VITE_SITE_URL: ${VITE_SITE_URL:-}
     image: ${IMAGE_NAME:-friend-request-card}:${IMAGE_TAG:-latest}
     container_name: ${CONTAINER_NAME:-friend-request-card}
     restart: unless-stopped

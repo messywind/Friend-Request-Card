@@ -102,15 +102,15 @@ export function validateCardState(state: FriendCardState): ValidationError[] {
   }
 
   const hasContactText =
-    state.contact.account.trim().length > 0 ||
-    state.contact.secondAccount.trim().length > 0;
-  const hasQr = state.contact.qrCode.trim().length > 0;
+    (state.contact.qq || '').trim().length > 0 ||
+    (state.contact.wechat || '').trim().length > 0;
+  const hasQr = (state.contact.qrCode || '').trim().length > 0;
 
   if (!hasContactText && !hasQr) {
     errors.push({
       field: 'contact',
       sectionId: 'sec-bottom',
-      message: '请填写微信号/QQ号/联系方式，或上传二维码图片（至少填一项，必填）',
+      message: '请填写 QQ 号 / 微信号，或上传二维码图片（至少填一项，必填）',
     });
   }
 
