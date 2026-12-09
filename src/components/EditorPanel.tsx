@@ -14,7 +14,6 @@ import {
   Trash2,
   Upload,
   UserCheck,
-  UserRound,
 } from 'lucide-react';
 import {
   BottomSectionKey,
@@ -31,7 +30,7 @@ import { IpSelector } from './IpSelector';
 import { ModuleEditor } from './ModuleEditor';
 import { GenderIcon } from './GenderIcon';
 import { QqLogoIcon, WechatLogoIcon } from './SocialIcons';
-import { BgmAssetLibraryModal } from './BgmAssetLibraryModal';
+import { BirthDatePicker } from './BirthDatePicker';
 
 interface EditorPanelProps {
   state: FriendCardState;
@@ -47,13 +46,13 @@ const LAYOUT_OPTIONS: Array<{ id: LayoutMode; name: string; desc: string }> = [
   { id: 'dossier', name: '双栏特工档案', desc: '左侧立式身份舱 + 右侧兴趣与雷点' },
 ];
 
-const GENDER_PRESETS: Array<{ value: '女' | '男' }> = [
-  { value: '女' },
+const GENDER_PRESETS: Array<{ value: '男' | '女' }> = [
   { value: '男' },
+  { value: '女' },
 ];
 
 const BOTTOM_LABELS: Record<BottomSectionKey, { title: string; badge: string }> = {
-  photos: { title: '照片展示（COS / 日常 / 返图）', badge: '选填' },
+  photos: { title: '照片展示（COS / 日常）', badge: '选填' },
   thunder: { title: '雷点介绍', badge: '必填' },
   supplement: { title: '补充说明（三次元爱好 / 成就等）', badge: '选填' },
   contact: { title: '扩列联系方式 & 二维码', badge: '必填' },
@@ -71,7 +70,6 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   const photosInputRef = useRef<HTMLInputElement | null>(null);
   const replacePhotoInputRef = useRef<HTMLInputElement | null>(null);
   const [replacingPhotoId, setReplacingPhotoId] = useState<string | null>(null);
-  const [avatarLibraryOpen, setAvatarLibraryOpen] = useState(false);
 
   const hasFieldError = (field: string) => errors.some((e) => e.field === field);
   const birthInfo = deriveBirthInfo(state.birthDate);
@@ -201,7 +199,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             星結帖 ホシムスビ·扩列卡工作台
           </div>
           <p className="text-[11px] text-zinc-400 mt-0.5">
-            带 <span className="text-rose-400">*</span> 为导出前校验必填项，番剧与角色支持直接从 Bangumi 素材库挑选
+            带 <span className="text-rose-400">*</span> 为导出前校验必填项
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -262,8 +260,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                         {t.badgeText}
                       </span>
                     </div>
-                    <div className="text-[10px] font-mono-tech text-zinc-400 truncate mt-0.5">
-                      {t.inspiration}
+                    <div className="text-[10.5px] text-zinc-400 truncate mt-0.5">
+                      {t.desc}
                     </div>
                   </div>
                 </div>
@@ -310,7 +308,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       >
         <h3 className="text-sm font-bold text-white flex items-center gap-2">
           <UserCheck className="w-4 h-4 text-sky-400" />
-          中枢个人档案
+          个人档案
         </h3>
 
         {/* Avatar Upload */}
@@ -331,7 +329,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   <img
                     src={state.avatar}
                     alt="Avatar"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top"
                   />
                   <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
                     <Camera className="w-5 h-5 text-white" />
@@ -369,14 +367,6 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   <Upload className="w-3.5 h-3.5" />
                   上传本地头像
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setAvatarLibraryOpen(true)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/35 transition cursor-pointer flex items-center gap-1.5"
-                >
-                  <UserRound className="w-3.5 h-3.5" />
-                  从角色库选头像
-                </button>
                 <input
                   ref={avatarInputRef}
                   type="file"
@@ -389,18 +379,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               </div>
 
               <p className="text-[10.5px] text-zinc-500">
-                支持本地相册上传，或直接检索 Bangumi 二次元角色立绘作为头像
+                支持上传本地 JPG / PNG / WebP 图片作为圆形头像
               </p>
-
-              <BgmAssetLibraryModal
-                open={avatarLibraryOpen}
-                mode="character"
-                selectionMode="single"
-                title="从角色素材库挑选头像"
-                existingImages={state.avatar ? [state.avatar] : []}
-                onClose={() => setAvatarLibraryOpen(false)}
-                onSelectSingle={(asset) => onChange({ avatar: asset.image })}
-              />
             </div>
           </div>
         </div>
@@ -408,9 +388,20 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         {/* Nickname & Gender */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label className="block text-xs font-bold text-zinc-300 mb-1.5">
-              圈名 / CN <span className="text-rose-400">*</span>
-            </label>
+            <div className="flex items-center gap-3.5 mb-1.5">
+              <label className="text-xs font-bold text-zinc-300">
+                圈名 / CN <span className="text-rose-400">*</span>
+              </label>
+              <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300 hover:text-white cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={state.showCnPrefix}
+                  onChange={(e) => onChange({ showCnPrefix: e.target.checked })}
+                  className="rounded accent-sky-400"
+                />
+                <span>显示CN</span>
+              </label>
+            </div>
             <input
               type="text"
               value={state.nickname}
@@ -500,41 +491,37 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-            <input
-              type="date"
+          <div className="space-y-3">
+            <BirthDatePicker
               value={state.birthDate}
-              max={new Date().toISOString().slice(0, 10)}
-              min="1960-01-01"
-              onChange={(e) => onChange({ birthDate: e.target.value })}
-              className="w-full rounded-lg bg-[#101217] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 scheme-dark"
+              onChange={(birthDate) => onChange({ birthDate })}
             />
 
             {/* Display Option Switcher */}
             <div className="space-y-1.5">
-              <div className="text-[11px] text-zinc-400">卡面年龄展示格式：</div>
+              <div className="text-[11px] text-zinc-400">年龄显示方式：</div>
               <div className="grid grid-cols-2 gap-1.5 bg-[#101217] p-1 rounded-lg border border-white/10">
                 <button
                   type="button"
                   onClick={() => onChange({ ageDisplayMode: 'yearShort' })}
-                  className={`py-1.5 px-2 rounded-md text-xs font-bold transition cursor-pointer ${
+                  className={`py-1.5 px-2 rounded-md text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                     state.ageDisplayMode === 'yearShort'
                       ? 'bg-amber-400 text-black'
                       : 'text-zinc-400 hover:text-white'
                   }`}
                 >
-                  年份后两位 ({birthInfo.valid ? `"${birthInfo.yearShort}"` : '"01"'})
+                  显示年份（{birthInfo.valid ? birthInfo.yearShort : '05'}）
                 </button>
                 <button
                   type="button"
                   onClick={() => onChange({ ageDisplayMode: 'age' })}
-                  className={`py-1.5 px-2 rounded-md text-xs font-bold transition cursor-pointer ${
+                  className={`py-1.5 px-2 rounded-md text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                     state.ageDisplayMode === 'age'
                       ? 'bg-amber-400 text-black'
                       : 'text-zinc-400 hover:text-white'
                   }`}
                 >
-                  周岁年龄 ({birthInfo.valid ? `"${birthInfo.age}岁"` : '"25岁"'})
+                  显示年龄（{birthInfo.valid ? `${birthInfo.age}岁` : '21岁'}）
                 </button>
               </div>
             </div>

@@ -4,9 +4,11 @@ import {
   ArrowUp,
   Camera,
   Check,
+  Disc3,
   Eye,
   EyeOff,
   Film,
+  Gamepad2,
   ImagePlus,
   Library,
   Maximize2,
@@ -16,6 +18,7 @@ import {
 } from 'lucide-react';
 import { InterestModule, MediaCardItem, ModuleKey } from '../types/card';
 import { BgmAssetLibraryModal, SelectedBgmAsset } from './BgmAssetLibraryModal';
+import { MediaAssetLibraryModal } from './MediaAssetLibraryModal';
 
 interface ModuleEditorProps {
   modules: Record<ModuleKey, InterestModule>;
@@ -38,7 +41,7 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
   const [replacingItemId, setReplacingItemId] = useState<string | null>(null);
   const [libraryModal, setLibraryModal] = useState<{
     open: boolean;
-    mode: 'anime' | 'character';
+    mode: 'anime' | 'character' | 'music' | 'game';
     selectionMode: 'multi' | 'single';
     targetItemId?: string;
   }>({
@@ -49,9 +52,14 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const replaceInputRef = useRef<HTMLInputElement | null>(null);
 
-  const supportsBgmLibrary = activeTab === 'watch' || activeTab === 'oshi';
-  const activeLibraryMode: 'anime' | 'character' =
-    activeTab === 'oshi' ? 'character' : 'anime';
+  const activeLibraryMode: 'anime' | 'character' | 'music' | 'game' =
+    activeTab === 'watch'
+      ? 'anime'
+      : activeTab === 'oshi'
+        ? 'character'
+        : activeTab === 'listen'
+          ? 'music'
+          : 'game';
 
   const validModuleCount = moduleOrder.filter((k) => {
     const m = modules[k];
@@ -245,9 +253,6 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
               有效模块 {validModuleCount}/4（至少 2 个）
             </span>
           </h4>
-          <p className="text-[11px] text-zinc-400 mt-0.5">
-            「我看」「我推」支持从 Bangumi 素材库检索挑选，所有模块均支持本地上传、换图与自由排序
-          </p>
         </div>
       </div>
 
@@ -359,25 +364,33 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
                 清空
               </button>
             )}
-            {supportsBgmLibrary && (
-              <button
-                type="button"
-                onClick={openLibraryForAdd}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-black flex items-center gap-1 shadow-sm transition cursor-pointer"
-              >
-                {activeTab === 'watch' ? (
-                  <>
-                    <Film className="w-3.5 h-3.5" />
-                    番剧素材库
-                  </>
-                ) : (
-                  <>
-                    <UserRound className="w-3.5 h-3.5" />
-                    角色素材库
-                  </>
-                )}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={openLibraryForAdd}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-black flex items-center gap-1 shadow-sm transition cursor-pointer"
+            >
+              {activeTab === 'watch' ? (
+                <>
+                  <Film className="w-3.5 h-3.5" />
+                  番剧素材库
+                </>
+              ) : activeTab === 'oshi' ? (
+                <>
+                  <UserRound className="w-3.5 h-3.5" />
+                  角色素材库
+                </>
+              ) : activeTab === 'listen' ? (
+                <>
+                  <Disc3 className="w-3.5 h-3.5" />
+                  音乐素材库
+                </>
+              ) : (
+                <>
+                  <Gamepad2 className="w-3.5 h-3.5" />
+                  游戏素材库
+                </>
+              )}
+            </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
@@ -401,21 +414,23 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
         {currentModule.items.length === 0 ? (
           <div className="py-6 px-3 text-center space-y-2.5">
             <p className="text-xs text-zinc-500">
-              {supportsBgmLibrary
-                ? `当前「${currentModule.label}」模块暂无卡片，可从 Bangumi 素材库秒选或上传本地图片`
-                : `当前「${currentModule.label}」模块暂无卡片，点击下方按钮上传本地图片`}
+              当前「{currentModule.label}」模块暂无卡片，可从在线素材库秒选或上传本地图片
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              {supportsBgmLibrary && (
-                <button
-                  type="button"
-                  onClick={openLibraryForAdd}
-                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-black inline-flex items-center gap-1.5 transition cursor-pointer"
-                >
-                  <Library className="w-3.5 h-3.5" />
-                  {activeTab === 'watch' ? '打开番剧封面素材库' : '打开二次元角色素材库'}
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={openLibraryForAdd}
+                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-black inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <Library className="w-3.5 h-3.5" />
+                {activeTab === 'watch'
+                  ? '打开番剧封面素材库'
+                  : activeTab === 'oshi'
+                    ? '打开二次元角色素材库'
+                    : activeTab === 'listen'
+                      ? '打开音乐 / 专辑素材库'
+                      : '打开游戏封面 / 图标素材库'}
+              </button>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -463,7 +478,11 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
                       src={item.image}
                       alt={item.title}
                       className={`w-full h-full ${
-                        item.fit === 'contain' ? 'object-contain p-0.5' : 'object-cover'
+                        item.fit === 'contain'
+                          ? 'object-contain p-0.5'
+                          : activeTab === 'oshi'
+                            ? 'object-cover object-top'
+                            : 'object-cover'
                       }`}
                     />
                     <span className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
@@ -484,17 +503,15 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
 
                 {/* Row 2 (Mobile) / Right (Desktop): Library Swap + Replace Image + Fit Toggle + Order + Delete */}
                 <div className="flex items-center justify-end gap-1 pl-7 sm:pl-0 shrink-0">
-                  {supportsBgmLibrary && (
-                    <button
-                      type="button"
-                      onClick={() => openLibraryForReplace(item.id)}
-                      title="从素材库替换此卡片"
-                      className="px-2 py-1 rounded-md text-[11px] bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
-                    >
-                      <Library className="w-2.5 h-2.5" />
-                      库换
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => openLibraryForReplace(item.id)}
+                    title="从在线素材库替换此卡片"
+                    className="px-2 py-1 rounded-md text-[11px] bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
+                  >
+                    <Library className="w-2.5 h-2.5" />
+                    库换
+                  </button>
 
                   <button
                     type="button"
@@ -560,8 +577,11 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
 
       {/* Bangumi Asset Library Modal (Anime Covers & Characters) */}
       <BgmAssetLibraryModal
-        open={libraryModal.open}
-        mode={libraryModal.mode}
+        open={
+          libraryModal.open &&
+          (libraryModal.mode === 'anime' || libraryModal.mode === 'character')
+        }
+        mode={libraryModal.mode === 'character' ? 'character' : 'anime'}
         selectionMode={libraryModal.selectionMode}
         title={
           libraryModal.selectionMode === 'single'
@@ -571,6 +591,29 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
             : libraryModal.mode === 'anime'
               ? '番剧封面素材库（我看）'
               : '二次元角色素材库（我推）'
+        }
+        existingImages={currentModule.items.map((i) => i.image)}
+        onClose={() => setLibraryModal((prev) => ({ ...prev, open: false }))}
+        onSelectSingle={handleLibraryReplaceSingle}
+        onSelectMultiple={handleLibraryAddMultiple}
+      />
+
+      {/* Music & Game Asset Library Modal (iTunes / Bangumi Games / Steam) */}
+      <MediaAssetLibraryModal
+        open={
+          libraryModal.open &&
+          (libraryModal.mode === 'music' || libraryModal.mode === 'game')
+        }
+        mode={libraryModal.mode === 'game' ? 'game' : 'music'}
+        selectionMode={libraryModal.selectionMode}
+        title={
+          libraryModal.selectionMode === 'single'
+            ? libraryModal.mode === 'music'
+              ? '从音乐素材库替换封面'
+              : '从游戏素材库替换封面'
+            : libraryModal.mode === 'music'
+              ? '音乐 / 专辑封面素材库（我听）'
+              : '游戏封面 / 图标素材库（我玩）'
         }
         existingImages={currentModule.items.map((i) => i.image)}
         onClose={() => setLibraryModal((prev) => ({ ...prev, open: false }))}

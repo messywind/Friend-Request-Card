@@ -1,4 +1,9 @@
 export type ThemeId =
+  | 'genshin'
+  | 'arknights'
+  | 'honor'
+  | 'valorant'
+  | 'delta'
   | 'avemujica'
   | 'zzz'
   | 'bandori'
@@ -63,6 +68,7 @@ export interface FriendCardState {
   layoutMode: LayoutMode;
   avatar: string;
   nickname: string;
+  showCnPrefix: boolean;
   gender: '男' | '女' | '';
   mbti: MBTITuple;
   ips: IpEntry[];

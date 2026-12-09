@@ -218,6 +218,82 @@
     0 12px 32px -10px rgba(0, 0, 0, 0.72);
 }
 
+/* 8. GENSHIN IMPACT (ys.mihoyo.com) — TEYVAT CELESTIA IVORY & ANTIQUE GOLD */
+.bg-genshin-teyvat {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(105, 192, 255, 0.20) 0%, transparent 46%),
+    radial-gradient(circle at 14% 22%, rgba(211, 188, 142, 0.24) 0%, transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(211, 188, 142, 0.22) 0%, transparent 44%),
+    linear-gradient(180deg, #f3f7fc 0%, #faf6ec 34%, #f5efe0 100%);
+}
+
+.genshin-gold-frame {
+  border: 1px solid rgba(196, 164, 106, 0.56);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.8),
+    0 10px 26px -10px rgba(104, 84, 48, 0.16);
+}
+
+.genshin-star-overlay {
+  background-image:
+    radial-gradient(rgba(196, 164, 106, 0.24) 1.1px, transparent 1.1px),
+    radial-gradient(rgba(105, 192, 255, 0.18) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+/* 9. ARKNIGHTS (ak.hypergryph.com) — RHODES ISLAND PRTS DARK TERMINAL */
+.bg-arknights-rhodes {
+  background-color: #101318;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(0, 178, 255, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 88% 85%, rgba(0, 178, 255, 0.08) 0%, transparent 40%),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.022) 0px,
+      rgba(255, 255, 255, 0.022) 1px,
+      transparent 1px,
+      transparent 11px
+    );
+}
+
+/* 10. HONOR OF KINGS (pvp.qq.com) — ORIENTAL CANYON SAPPHIRE & IMPERIAL GOLD */
+.bg-honor-canyon {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(56, 198, 244, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 86% 18%, rgba(229, 188, 110, 0.20) 0%, transparent 42%),
+    radial-gradient(circle at 14% 85%, rgba(229, 188, 110, 0.14) 0%, transparent 44%),
+    linear-gradient(168deg, #0b1222 0%, #131e36 50%, #0d1527 100%);
+}
+
+.honor-gold-crest {
+  border: 1px solid rgba(229, 188, 110, 0.48);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 189, 0.18),
+    0 12px 30px -10px rgba(0, 0, 0, 0.65);
+}
+
+/* 11. DELTA FORCE (df.qq.com) — G.T.I. SPECIAL OPS TACTICAL RADAR HUD */
+.bg-delta-tactical {
+  background-color: #0b110f;
+  background-image:
+    radial-gradient(circle at 50% 8%, rgba(0, 245, 155, 0.13) 0%, transparent 46%),
+    linear-gradient(to right, rgba(0, 245, 155, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 245, 155, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 22px 22px, 22px 22px;
+}
+
+/* 12. VALORANT (val.qq.com) — PROTOCOL NAVY, TACTICAL CREAM & ELECTRIC RED */
+.bg-valorant-protocol {
+  background-color: #0f1923;
+  background-image:
+    radial-gradient(circle at 88% 10%, rgba(255, 70, 85, 0.20) 0%, transparent 42%),
+    radial-gradient(circle at 10% 88%, rgba(255, 70, 85, 0.10) 0%, transparent 38%),
+    linear-gradient(to right, rgba(236, 232, 225, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(236, 232, 225, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+}
+
 /* Font utility helpers */
 .font-tech {
   font-family: var(--font-tech);

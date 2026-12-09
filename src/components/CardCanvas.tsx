@@ -7,7 +7,6 @@ import {
   Heart,
   MapPin,
   MessageSquareHeart,
-  QrCode,
   Sparkles,
   Tv,
   User,
@@ -67,9 +66,188 @@ interface ThemeStyleTokens {
   orbitStroke1: string;
   orbitStroke2: string;
   isDarkTheme: boolean;
+  promoShell: string;
+  promoPill: string;
+  promoHeadline: string;
+  promoSub: string;
 }
 
 const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
+  genshin: {
+    rootBg: 'bg-genshin-teyvat text-[#2E3548]',
+    outerBorder: 'border-2 border-[#D3BC8E]/75 shadow-[0_14px_38px_rgba(120,96,52,0.13)]',
+    textPrimary: 'text-[#2B3245]',
+    textSecondary: 'text-[#4B5368]',
+    textMuted: 'text-[#8F7A52]',
+    panelBg: 'bg-white/90 backdrop-blur-md genshin-gold-frame',
+    panelBorder: 'border border-[#D3BC8E]/65',
+    orbitPodBg: 'bg-[#FFFDF9]/90 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_12px_28px_rgba(120,96,52,0.11)]',
+    orbitPodBorder: 'border border-[#D3BC8E]/60',
+    headerBadgeBg: 'bg-[#3B4255] border border-[#D3BC8E]',
+    headerBadgeText: 'text-[#F5EFE1]',
+    tagBg: 'bg-[#FAF5E8]',
+    tagText: 'text-[#3B4255]',
+    tagBorder: 'border border-[#D3BC8E]/65',
+    accentTagBg: 'bg-gradient-to-r from-[#3B4255] to-[#4F5973] border border-[#D3BC8E]',
+    accentTagText: 'text-[#F7E8C3] font-bold',
+    avatarRing: 'border-[3px] border-[#FFFDF8] shadow-[0_0_0_3px_#D3BC8E,0_10px_24px_rgba(166,130,70,0.28)]',
+    cardTileBg: 'bg-[#FAF6EC]',
+    cardTileBorder: 'border border-[#D3BC8E]/42',
+    thunderBg: 'bg-[#FFF9EE]/95',
+    thunderBorder: 'border border-[#C99B53]/55',
+    thunderTitle: 'bg-[#3B4255] text-[#F5E4B8] border border-[#D3BC8E]/70',
+    contactBg: 'bg-gradient-to-r from-[#F6F9FE] via-[#FFFDF8] to-[#FAF3E2]',
+    contactBorder: 'border-[1.5px] border-[#D3BC8E]/70',
+    topCode: 'TEYVAT // TRAVELER STARLIGHT ARCHIVE',
+    orbitStroke1: 'rgba(196, 164, 106, 0.34)',
+    orbitStroke2: '#4FC3F7',
+    isDarkTheme: false,
+    promoShell:
+      'bg-gradient-to-r from-[#2D354A] via-[#3A435C] to-[#2B3246] border-[1.5px] border-[#DFC690] shadow-[0_10px_28px_rgba(45,53,74,0.28)]',
+    promoPill: 'bg-[#DFC690] text-[#242B3D]',
+    promoHeadline: 'text-[#FFF7E2]',
+    promoSub: 'text-[#DFC690]',
+  },
+  arknights: {
+    rootBg: 'bg-arknights-rhodes text-[#F3F5F8]',
+    outerBorder: 'border-2 border-[#2B323D] shadow-[0_0_0_1px_#00B2FF]',
+    textPrimary: 'text-[#F5F7FA]',
+    textSecondary: 'text-[#CBD5E1]',
+    textMuted: 'text-[#7C8B9E]',
+    panelBg: 'bg-[#171B22]/94 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_28px_rgba(0,0,0,0.5)]',
+    panelBorder: 'border border-[#2D3644]',
+    orbitPodBg: 'bg-[#171B22]/92 backdrop-blur-md shadow-[inset_0_1px_0_rgba(0,178,255,0.12),0_12px_30px_rgba(0,0,0,0.55)]',
+    orbitPodBorder: 'border border-[#00B2FF]/30',
+    headerBadgeBg: 'bg-[#212733] border-l-[3px] border-[#00B2FF]',
+    headerBadgeText: 'text-white',
+    tagBg: 'bg-[#1F242E]',
+    tagText: 'text-[#E2E8F0]',
+    tagBorder: 'border border-white/12',
+    accentTagBg: 'bg-[#00B2FF]',
+    accentTagText: 'text-[#081018] font-black',
+    avatarRing: 'border-2 border-[#00B2FF] shadow-[0_0_26px_rgba(0,178,255,0.32)]',
+    cardTileBg: 'bg-[#11141A]',
+    cardTileBorder: 'border border-white/12',
+    thunderBg: 'bg-[#1C1718]/95',
+    thunderBorder: 'border border-[#F59E0B]/55',
+    thunderTitle: 'bg-[#F59E0B] text-[#111317]',
+    contactBg: 'bg-[#161B23] shadow-[0_10px_26px_rgba(0,0,0,0.45)]',
+    contactBorder: 'border border-[#00B2FF]/50',
+    topCode: 'RHODES ISLAND // PRTS OPERATOR ARCHIVE',
+    orbitStroke1: 'rgba(0, 178, 255, 0.22)',
+    orbitStroke2: '#00B2FF',
+    isDarkTheme: true,
+    promoShell:
+      'bg-gradient-to-r from-[#0C1926] via-[#11263A] to-[#0D1B2A] border-[1.5px] border-[#00B2FF] shadow-[4px_4px_0_#00B2FF]',
+    promoPill: 'bg-[#00B2FF] text-[#07121C]',
+    promoHeadline: 'text-white',
+    promoSub: 'text-[#7DD3FC]',
+  },
+  honor: {
+    rootBg: 'bg-honor-canyon text-[#FAF1DC]',
+    outerBorder: 'border-[1.5px] border-[#E5BC6E]/65 shadow-[inset_0_0_0_1px_rgba(56,198,244,0.16)]',
+    textPrimary: 'text-[#FFF7E5]',
+    textSecondary: 'text-[#DCE5F7]',
+    textMuted: 'text-[#8E9EC0]',
+    panelBg: 'bg-[#131E36]/88 backdrop-blur-md honor-gold-crest',
+    panelBorder: 'border border-[#E5BC6E]/45',
+    orbitPodBg: 'bg-[#14203A]/86 backdrop-blur-md shadow-[inset_0_1px_0_rgba(229,188,110,0.20),0_14px_34px_rgba(0,0,0,0.58)]',
+    orbitPodBorder: 'border border-[#E5BC6E]/38',
+    headerBadgeBg: 'bg-gradient-to-r from-[#243254] via-[#1C2846] to-[#322618] border border-[#E5BC6E]/80',
+    headerBadgeText: 'text-[#FCE5B2]',
+    tagBg: 'bg-[#1A2744]/92',
+    tagText: 'text-[#F8E6BE]',
+    tagBorder: 'border border-[#E5BC6E]/38',
+    accentTagBg: 'bg-gradient-to-r from-[#E5BC6E] to-[#C8963E]',
+    accentTagText: 'text-[#0E1629] font-black',
+    avatarRing: 'border-[2.5px] border-[#E5BC6E] shadow-[0_0_28px_rgba(229,188,110,0.38)]',
+    cardTileBg: 'bg-[#0D1528]/92',
+    cardTileBorder: 'border border-[#E5BC6E]/28',
+    thunderBg: 'bg-[#1D1626]/90',
+    thunderBorder: 'border border-[#F43F5E]/50',
+    thunderTitle: 'bg-gradient-to-r from-[#E11D48] to-[#BE123C] text-[#FFF5E1] border border-[#E5BC6E]/45',
+    contactBg: 'bg-gradient-to-r from-[#14203B]/95 via-[#1C2B4E]/95 to-[#26211B]/95',
+    contactBorder: 'border border-[#E5BC6E]/60',
+    topCode: 'KINGS CANYON // SUMMONER GLORY PROFILE',
+    orbitStroke1: 'rgba(229, 188, 110, 0.25)',
+    orbitStroke2: '#38C6F4',
+    isDarkTheme: true,
+    promoShell:
+      'bg-gradient-to-r from-[#C8963E] via-[#ECC87A] to-[#CA9740] border-2 border-[#FFF3D1] shadow-[0_10px_28px_rgba(229,188,110,0.34)]',
+    promoPill: 'bg-[#10192E] text-[#F8DB98]',
+    promoHeadline: 'text-[#10182B]',
+    promoSub: 'text-[#25304A]',
+  },
+  valorant: {
+    rootBg: 'bg-valorant-protocol text-[#ECE8E1]',
+    outerBorder: 'border-2 border-[#ECE8E1]/75 shadow-[0_0_0_2px_#FF4655]',
+    textPrimary: 'text-[#ECE8E1]',
+    textSecondary: 'text-[#CBD5E1]',
+    textMuted: 'text-[#8A97A6]',
+    panelBg: 'bg-[#16222F]/94 shadow-[4px_4px_0_rgba(255,70,85,0.85)]',
+    panelBorder: 'border border-[#ECE8E1]/35',
+    orbitPodBg: 'bg-[#16222F]/92 backdrop-blur-md shadow-[inset_0_1px_0_rgba(236,232,225,0.10),0_12px_30px_rgba(0,0,0,0.5)]',
+    orbitPodBorder: 'border border-[#FF4655]/45',
+    headerBadgeBg: 'bg-[#FF4655]',
+    headerBadgeText: 'text-white',
+    tagBg: 'bg-[#1E2D3D]',
+    tagText: 'text-[#ECE8E1]',
+    tagBorder: 'border border-[#ECE8E1]/22',
+    accentTagBg: 'bg-[#FF4655] border border-[#ECE8E1]/60',
+    accentTagText: 'text-white font-black',
+    avatarRing: 'border-[3px] border-[#ECE8E1] shadow-[0_0_0_3px_#FF4655]',
+    cardTileBg: 'bg-[#0F1822]',
+    cardTileBorder: 'border border-[#ECE8E1]/20',
+    thunderBg: 'bg-[#22151C]/95',
+    thunderBorder: 'border-[1.5px] border-[#FF4655]',
+    thunderTitle: 'bg-[#FF4655] text-white',
+    contactBg: 'bg-[#15212E]',
+    contactBorder: 'border-[1.5px] border-[#ECE8E1]/55',
+    topCode: 'VALORANT PROTOCOL // AGENT DOSSIER',
+    orbitStroke1: 'rgba(255, 70, 85, 0.25)',
+    orbitStroke2: '#FF4655',
+    isDarkTheme: true,
+    promoShell:
+      'bg-[#FF4655] border-2 border-[#ECE8E1] shadow-[4px_4px_0_#080E14]',
+    promoPill: 'bg-[#0F1923] text-[#ECE8E1]',
+    promoHeadline: 'text-white',
+    promoSub: 'text-[#FFE4E6]',
+  },
+  delta: {
+    rootBg: 'bg-delta-tactical text-[#ECFDF5]',
+    outerBorder: 'border-2 border-[#253B33] shadow-[0_0_0_1px_#00F59B]',
+    textPrimary: 'text-[#F0FDF4]',
+    textSecondary: 'text-[#C6E2D9]',
+    textMuted: 'text-[#73968A]',
+    panelBg: 'bg-[#111B18]/94 shadow-[inset_0_1px_0_rgba(0,245,155,0.10),0_12px_28px_rgba(0,0,0,0.55)]',
+    panelBorder: 'border border-[#264036]',
+    orbitPodBg: 'bg-[#111B18]/92 backdrop-blur-md shadow-[inset_0_1px_0_rgba(0,245,155,0.12),0_12px_30px_rgba(0,0,0,0.55)]',
+    orbitPodBorder: 'border border-[#00F59B]/32',
+    headerBadgeBg: 'bg-[#00F59B]',
+    headerBadgeText: 'text-[#08130F]',
+    tagBg: 'bg-[#162621]',
+    tagText: 'text-[#D1FAE5]',
+    tagBorder: 'border border-[#00F59B]/25',
+    accentTagBg: 'bg-[#00F59B]',
+    accentTagText: 'text-[#07130E] font-black',
+    avatarRing: 'border-2 border-[#00F59B] shadow-[0_0_24px_rgba(0,245,155,0.30)]',
+    cardTileBg: 'bg-[#0B1210]',
+    cardTileBorder: 'border border-[#00F59B]/20',
+    thunderBg: 'bg-[#1C1612]/95',
+    thunderBorder: 'border border-[#F59E0B]/60',
+    thunderTitle: 'bg-[#F59E0B] text-[#0B110F]',
+    contactBg: 'bg-[#111D19]',
+    contactBorder: 'border border-[#00F59B]/50',
+    topCode: 'G.T.I. COMMAND // TACTICAL OPERATOR FILE',
+    orbitStroke1: 'rgba(0, 245, 155, 0.20)',
+    orbitStroke2: '#00F59B',
+    isDarkTheme: true,
+    promoShell:
+      'bg-[#00F59B] border-2 border-[#08130E] shadow-[4px_4px_0_#1D3B30]',
+    promoPill: 'bg-[#0B1310] text-[#00F59B]',
+    promoHeadline: 'text-[#07130E]',
+    promoSub: 'text-[#123527]',
+  },
   zzz: {
     rootBg: 'bg-zzz-crt text-white',
     outerBorder: 'border-2 border-[#343844] shadow-[0_0_0_2px_#121317]',
@@ -99,6 +277,11 @@ const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
     orbitStroke1: 'rgba(216, 250, 0, 0.18)',
     orbitStroke2: '#FF5500',
     isDarkTheme: true,
+    promoShell:
+      'bg-[#D8FA00] border-2 border-[#111215] shadow-[4px_4px_0_#FF5500]',
+    promoPill: 'bg-[#111215] text-[#D8FA00]',
+    promoHeadline: 'text-[#111215]',
+    promoSub: 'text-[#2B2F12]',
   },
   avemujica: {
     rootBg: 'bg-avemujica-theatre text-[#F5EDE0]',
@@ -129,6 +312,11 @@ const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
     orbitStroke1: 'rgba(201, 166, 107, 0.22)',
     orbitStroke2: '#BE123C',
     isDarkTheme: true,
+    promoShell:
+      'bg-gradient-to-r from-[#78102E] via-[#9F1239] to-[#4A0A20] border-[1.5px] border-[#DFBE80]/85 shadow-[0_10px_28px_rgba(159,18,57,0.48)]',
+    promoPill: 'bg-[#DFBE80] text-[#1C0912]',
+    promoHeadline: 'text-[#FFF4DE]',
+    promoSub: 'text-[#F3D7A5]',
   },
   bandori: {
     rootBg: 'bg-bandori-stage text-[#2B192E]',
@@ -159,6 +347,11 @@ const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
     orbitStroke1: 'rgba(255, 59, 127, 0.20)',
     orbitStroke2: '#FFB800',
     isDarkTheme: false,
+    promoShell:
+      'bg-gradient-to-r from-[#FF2E79] via-[#FF5A98] to-[#FF8A5B] border-2 border-white shadow-[0_10px_26px_rgba(255,46,121,0.34)]',
+    promoPill: 'bg-[#FFE047] text-[#2B182D]',
+    promoHeadline: 'text-white',
+    promoSub: 'text-white/90',
   },
   astral: {
     rootBg: 'bg-astral-cosmos text-[#F8F3E6]',
@@ -189,6 +382,11 @@ const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
     orbitStroke1: 'rgba(229, 195, 132, 0.22)',
     orbitStroke2: '#5CE1E6',
     isDarkTheme: true,
+    promoShell:
+      'bg-gradient-to-r from-[#182247] via-[#253366] to-[#172042] border-[1.5px] border-[#ECCB8C] shadow-[0_10px_28px_rgba(229,195,132,0.28)]',
+    promoPill: 'bg-gradient-to-r from-[#F3D79B] to-[#D4A452] text-[#0B1124]',
+    promoHeadline: 'text-[#FFF7E2]',
+    promoSub: 'text-[#E8CC92]',
   },
   endfield: {
     rootBg: 'bg-endfield-grid text-[#141519]',
@@ -219,6 +417,11 @@ const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
     orbitStroke1: 'rgba(20, 21, 25, 0.15)',
     orbitStroke2: '#EAB308',
     isDarkTheme: false,
+    promoShell:
+      'bg-[#FFE600] border-2 border-[#141519] shadow-[4px_4px_0_#141519]',
+    promoPill: 'bg-[#141519] text-[#FFE600]',
+    promoHeadline: 'text-[#141519]',
+    promoSub: 'text-[#2D303A]',
   },
   schale: {
     rootBg: 'bg-schale-sky text-[#1A2B49]',
@@ -249,6 +452,11 @@ const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
     orbitStroke1: 'rgba(16, 168, 255, 0.20)',
     orbitStroke2: '#FF5996',
     isDarkTheme: false,
+    promoShell:
+      'bg-gradient-to-r from-[#0284C7] via-[#10A8FF] to-[#38BDF8] border-2 border-white shadow-[0_10px_26px_rgba(16,168,255,0.34)]',
+    promoPill: 'bg-[#FF5996] text-white',
+    promoHeadline: 'text-white',
+    promoSub: 'text-sky-50',
   },
   phantom: {
     rootBg: 'bg-phantom-halftone text-white',
@@ -279,6 +487,11 @@ const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
     orbitStroke1: 'rgba(230, 0, 18, 0.26)',
     orbitStroke2: '#E60012',
     isDarkTheme: true,
+    promoShell:
+      'bg-[#E60012] border-2 border-white shadow-[4px_4px_0_#000000]',
+    promoPill: 'bg-[#0D0D10] text-[#D8FA00] border border-white/75',
+    promoHeadline: 'text-white',
+    promoSub: 'text-rose-100',
   },
 };
 
@@ -363,7 +576,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           className={`inline-flex items-center gap-1.5 text-[11px] font-bold whitespace-nowrap ${shapeCls} ${t.tagBg} ${t.tagText} ${t.tagBorder}`}
         >
           <MapPin className="w-3 h-3 shrink-0 opacity-80" />
-          <span className="whitespace-nowrap">IP · {formattedIps[0].text}</span>
+          <span className="whitespace-nowrap">{formattedIps[0].text}</span>
         </span>
       );
     }
@@ -520,16 +733,22 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                 state.theme === 'astral' ? 'astral-shimmer-text' : ''
               } ${state.theme === 'avemujica' ? 'font-astral' : ''}`}
             >
-              {state.nickname.trim() || '未填写圈名'}
+              {state.nickname.trim()
+                ? state.showCnPrefix
+                  ? `cn：${state.nickname.trim()}`
+                  : state.nickname.trim()
+                : '未填写圈名'}
             </div>
             <div
               className={`text-[9.5px] font-mono-tech uppercase tracking-[0.18em] whitespace-nowrap mt-0.5 ${t.textMuted}`}
             >
-              {state.theme === 'avemujica'
-                ? '☾ PERSONA // MASQUERADE ☽'
-                : state.theme === 'bandori'
-                  ? '★ STARLIGHT PROFILE ★'
-                  : '✦ HOSHIMUSUBI // PROFILE ✦'}
+              {state.theme === 'genshin'
+                ? '✦ TEYVAT // TRAVELER ARCHIVE ✦'
+                : state.theme === 'avemujica'
+                  ? '☾ PERSONA // MASQUERADE ☽'
+                  : state.theme === 'bandori'
+                    ? '★ STARLIGHT PROFILE ★'
+                    : '✦ HOSHIMUSUBI // PROFILE ✦'}
             </div>
           </div>
 
@@ -594,7 +813,11 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                 state.theme === 'astral' ? 'astral-shimmer-text' : ''
               }`}
             >
-              {state.nickname.trim() || '未填写圈名'}
+              {state.nickname.trim()
+                ? state.showCnPrefix
+                  ? `cn：${state.nickname.trim()}`
+                  : state.nickname.trim()
+                : '未填写圈名'}
             </div>
             <div
               className={`text-[10px] font-mono-tech uppercase tracking-widest whitespace-nowrap ${t.textMuted}`}
@@ -616,6 +839,112 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
   // Module Header Renderer
   const renderModuleHeader = (mod: InterestModule, index: number) => {
     const chars = Array.from(mod.label);
+
+    if (state.theme === 'arknights') {
+      return (
+        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-white/10">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 pl-2.5 pr-3 py-1 bg-[#202632] border-l-[3px] border-[#00B2FF] text-white shrink-0">
+              {MODULE_ICONS[mod.key]}
+              <span className="text-sm font-black tracking-wider leading-none whitespace-nowrap">
+                {mod.label}
+              </span>
+            </span>
+            <span className="text-[10px] font-mono-tech font-bold tracking-wider text-[#38BDF8] whitespace-nowrap truncate">
+              {mod.enLabel}
+            </span>
+          </div>
+          <span className="text-[9.5px] font-mono-tech font-bold text-zinc-400 whitespace-nowrap shrink-0">
+            PRTS // 0{index + 1}
+          </span>
+        </div>
+      );
+    }
+
+    if (state.theme === 'honor') {
+      return (
+        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#E5BC6E]/25">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#233152] via-[#1B2642] to-[#302416] border border-[#E5BC6E]/80 text-[#FCE5B2] shadow-[0_3px_12px_rgba(0,0,0,0.35)] shrink-0">
+              <span className="text-[#E5BC6E] text-[10px] leading-none">◆</span>
+              <span className="text-sm font-black tracking-wider leading-none whitespace-nowrap">
+                {mod.label}
+              </span>
+            </span>
+            <span className="text-[10px] font-tech font-bold tracking-widest text-[#E5BC6E]/90 whitespace-nowrap truncate">
+              {mod.enLabel}
+            </span>
+          </div>
+          <span className="text-[10px] font-mono-tech font-bold text-[#E5BC6E]/75 whitespace-nowrap shrink-0">
+            ◆ 0{index + 1}
+          </span>
+        </div>
+      );
+    }
+
+    if (state.theme === 'valorant') {
+      return (
+        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#ECE8E1]/15">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#FF4655] text-white border-r-2 border-[#ECE8E1] shrink-0">
+              {MODULE_ICONS[mod.key]}
+              <span className="text-sm font-black tracking-wider leading-none whitespace-nowrap">
+                {mod.label}
+              </span>
+            </span>
+            <span className="text-[10px] font-tech font-bold tracking-widest text-[#ECE8E1]/85 whitespace-nowrap truncate">
+              // {mod.enLabel}
+            </span>
+          </div>
+          <span className="text-[10px] font-mono-tech font-bold text-[#FF4655] whitespace-nowrap shrink-0">
+            0{index + 1}
+          </span>
+        </div>
+      );
+    }
+
+    if (state.theme === 'delta') {
+      return (
+        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#00F59B]/20">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-[#00F59B] text-[#07130E] shrink-0">
+              <span className="text-[10px] font-black leading-none">▲</span>
+              <span className="text-sm font-black tracking-wider leading-none whitespace-nowrap">
+                {mod.label}
+              </span>
+            </span>
+            <span className="text-[10px] font-mono-tech font-bold tracking-wider text-[#00F59B]/85 whitespace-nowrap truncate">
+              {mod.enLabel}
+            </span>
+          </div>
+          <span className="text-[9.5px] font-mono-tech font-bold text-[#73968A] whitespace-nowrap shrink-0">
+            SEC-0{index + 1}
+          </span>
+        </div>
+      );
+    }
+
+    if (state.theme === 'genshin') {
+      return (
+        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#D3BC8E]/45">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#3B4255] border border-[#D3BC8E] text-[#FAF3E3] shadow-[0_3px_10px_rgba(59,66,85,0.2)] shrink-0">
+              <span className="text-[#E6C886] text-xs leading-none">✦</span>
+              <span className="text-sm font-black tracking-wider leading-none whitespace-nowrap">
+                {mod.label}
+              </span>
+            </span>
+            <span className="text-[10px] font-astral font-bold tracking-widest text-[#9C7D46] whitespace-nowrap truncate">
+              {mod.enLabel}
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 text-[10px] font-astral text-[#B59253] whitespace-nowrap shrink-0">
+            <span>─</span>
+            <span>✦</span>
+          </span>
+        </div>
+      );
+    }
 
     if (state.theme === 'zzz') {
       return (
@@ -740,14 +1069,22 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
   };
 
   // Interest Module Card Renderer
-  const renderInterestModule = (mod: InterestModule, index: number, isOrbitStyle = false) => {
+  const renderInterestModule = (
+    mod: InterestModule,
+    index: number,
+    isOrbitStyle = false,
+    narrowHalf = false
+  ) => {
     const enabledItems = mod.items.filter((i) => i.enabled);
     const isPoster = mod.aspect === 'poster';
     const count = enabledItems.length;
 
     const getTileWidthClass = () => {
-      // Dedicated Vertical Mobile Long-Card proportions (sleek multi-column horizontal ribbons!)
+      // Dedicated Vertical Mobile Long-Card proportions
       if (isMobile) {
+        if (narrowHalf) {
+          return isPoster ? 'w-[66px]' : 'w-[64px]';
+        }
         if (isPoster) {
           return count <= 3 ? 'w-[86px]' : 'w-[74px]'; // 4 posters per row in 360px inner width!
         }
@@ -785,13 +1122,15 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     };
 
     const containerShape = isOrbitStyle
-      ? `${isMobile ? 'rounded-[24px] p-3.5' : 'rounded-[28px] p-4'} ${t.orbitPodBg} ${t.orbitPodBorder}`
-      : `${isMobile ? 'p-3.5' : 'p-4'} ${t.panelBg} ${t.panelBorder} ${
+      ? `${isMobile ? (narrowHalf ? 'rounded-[20px] p-2.5' : 'rounded-[24px] p-3.5') : 'rounded-[28px] p-4'} ${t.orbitPodBg} ${t.orbitPodBorder}`
+      : `${isMobile ? (narrowHalf ? 'p-2.5' : 'p-3.5') : 'p-4'} ${t.panelBg} ${t.panelBorder} ${
           state.theme === 'endfield'
             ? 'endfield-chamfer-sm'
             : state.theme === 'phantom'
               ? 'rounded-none'
-              : 'rounded-3xl'
+              : narrowHalf
+                ? 'rounded-2xl'
+                : 'rounded-3xl'
         }`;
 
     return (
@@ -1184,9 +1523,9 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           )}
         </div>
 
-        {/* QR Frame */}
-        <div className="flex items-center shrink-0">
-          {hasQr ? (
+        {/* QR Frame — only render when user uploaded a QR code */}
+        {hasQr && (
+          <div className="flex items-center shrink-0">
             <div className="p-1.5 bg-white rounded-xl shadow-md border border-black/15 flex flex-col items-center">
               <img
                 src={state.contact.qrCode}
@@ -1202,21 +1541,8 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                 SCAN TO ADD
               </span>
             </div>
-          ) : (
-            <div
-              className={`${
-                isMobile ? 'w-16 h-16' : 'w-20 h-20'
-              } rounded-2xl border border-dashed flex flex-col items-center justify-center gap-1 opacity-50 ${
-                state.theme === 'endfield'
-                  ? 'border-white/35 text-white'
-                  : 'border-current/35'
-              }`}
-            >
-              <QrCode className="w-5 h-5" />
-              <span className="text-[8.5px] font-mono-tech whitespace-nowrap">QR CODE</span>
-            </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     );
   };
@@ -1242,6 +1568,12 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
             className="pointer-events-none absolute inset-0 schale-dot-overlay opacity-35"
           />
         )}
+        {state.theme === 'genshin' && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 genshin-star-overlay opacity-45"
+          />
+        )}
 
         {/* Compact Mobile Header (Zero Overflow!) */}
         <header className="relative z-10 flex items-center justify-between gap-2 pb-3 mb-3 border-b border-current/12">
@@ -1256,51 +1588,210 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           <BrandLogo theme={state.theme} variant="card" compact />
         </header>
 
-        {/* Vertical Mobile Long-Image Stream */}
+        {/* Vertical Mobile Long-Image Stream — Supports all 3 Layout Modes */}
         <div className="relative z-10 space-y-3">
-          {/* 1. Top Centered Star-Orbit Hero Profile */}
-          {renderSoftOrbitCore(true)}
+          {state.layoutMode === 'hero' ? (
+            <>
+              {/* Mobile Hero Layout: Compact Horizontal Identity Banner + 2-Column Magazine Grid */}
+              <div
+                className={`relative flex items-center gap-3.5 p-3.5 ${t.panelBg} ${t.panelBorder} ${
+                  state.theme === 'endfield'
+                    ? 'endfield-chamfer'
+                    : state.theme === 'phantom'
+                      ? 'rounded-none'
+                      : 'rounded-3xl'
+                }`}
+              >
+                <div className="w-[82px] h-[82px] rounded-full p-1 border border-current/18 flex items-center justify-center shrink-0">
+                  <div
+                    className={`w-full h-full rounded-full overflow-hidden flex items-center justify-center bg-black/15 ${t.avatarRing}`}
+                  >
+                    {state.avatar ? (
+                      <img
+                        src={state.avatar}
+                        alt={state.nickname || 'Avatar'}
+                        crossOrigin={state.avatar.startsWith('data:') ? undefined : 'anonymous'}
+                        className="w-full h-full object-cover object-top"
+                      />
+                    ) : (
+                      <User className="w-6 h-6 opacity-55" />
+                    )}
+                  </div>
+                </div>
 
-          {/* 2. Sleek Vertical Stack of Interest Modules */}
-          {activeModules.map((mod, idx) => renderInterestModule(mod, idx, true))}
+                <div className="flex-1 min-w-0 text-left space-y-1.5">
+                  <div>
+                    <div
+                      className={`text-base font-black tracking-tight break-words leading-tight ${t.textPrimary} ${
+                        state.theme === 'astral' ? 'astral-shimmer-text' : ''
+                      }`}
+                    >
+                      {state.nickname.trim()
+                        ? state.showCnPrefix
+                          ? `cn：${state.nickname.trim()}`
+                          : state.nickname.trim()
+                        : '未填写圈名'}
+                    </div>
+                    <div
+                      className={`text-[8.5px] font-mono-tech uppercase tracking-widest mt-0.5 ${t.textMuted}`}
+                    >
+                      HERO BANNER // PROFILE
+                    </div>
+                  </div>
+                  {renderAttributeTags('justify-start', true)}
+                  <div className="flex justify-start">{renderUnifiedIpBadge(true)}</div>
+                </div>
+              </div>
 
-          {/* 3. Reorderable Bottom Sections */}
-          {state.bottomOrder.map((secKey) => renderBottomSection(secKey))}
+              {activeModules.length > 0 && (
+                <div className="grid grid-cols-2 gap-2.5 items-stretch">
+                  {activeModules.map((mod, idx) => {
+                    const isOddTrailing =
+                      activeModules.length % 2 === 1 && idx === activeModules.length - 1;
+                    return (
+                      <div key={mod.key} className={isOddTrailing ? 'col-span-2' : 'min-w-0'}>
+                        {renderInterestModule(mod, idx, false, !isOddTrailing)}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {state.bottomOrder.map((secKey) => renderBottomSection(secKey))}
+            </>
+          ) : state.layoutMode === 'dossier' ? (
+            <>
+              {/* Mobile Dossier Layout: Tactical Operator Archive Header + Structured Cards */}
+              <div
+                className={`relative overflow-hidden p-3.5 ${t.panelBg} ${t.panelBorder} ${
+                  state.theme === 'endfield'
+                    ? 'endfield-chamfer'
+                    : state.theme === 'phantom'
+                      ? 'rounded-none'
+                      : 'rounded-2xl'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-current/12 text-[9px] font-mono-tech uppercase tracking-wider">
+                  <span className={`font-bold ${t.textPrimary}`}>
+                    FILE // OPERATOR DOSSIER
+                  </span>
+                  <span className={`px-1.5 py-0.5 rounded bg-current/10 ${t.textMuted}`}>
+                    MOD {activeModules.length} · PIC {state.photos.length}
+                  </span>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div
+                    className={`w-[76px] h-[76px] shrink-0 overflow-hidden bg-black/15 flex items-center justify-center ${
+                      state.theme === 'endfield' || state.theme === 'phantom'
+                        ? 'rounded-lg'
+                        : 'rounded-2xl'
+                    } ${t.avatarRing}`}
+                  >
+                    {state.avatar ? (
+                      <img
+                        src={state.avatar}
+                        alt={state.nickname || 'Avatar'}
+                        crossOrigin={state.avatar.startsWith('data:') ? undefined : 'anonymous'}
+                        className="w-full h-full object-cover object-top"
+                      />
+                    ) : (
+                      <User className="w-6 h-6 opacity-55" />
+                    )}
+                  </div>
+
+                  <div className="flex-1 min-w-0 text-left space-y-1.5">
+                    <div
+                      className={`text-base font-black tracking-tight break-words leading-tight ${t.textPrimary} ${
+                        state.theme === 'astral' ? 'astral-shimmer-text' : ''
+                      }`}
+                    >
+                      {state.nickname.trim()
+                        ? state.showCnPrefix
+                          ? `cn：${state.nickname.trim()}`
+                          : state.nickname.trim()
+                        : '未填写圈名'}
+                    </div>
+                    {renderAttributeTags('justify-start', true)}
+                    <div className="flex justify-start">{renderUnifiedIpBadge(true)}</div>
+                  </div>
+                </div>
+              </div>
+
+              {activeModules.map((mod, idx) => renderInterestModule(mod, idx, false))}
+
+              {state.bottomOrder.map((secKey) => renderBottomSection(secKey))}
+            </>
+          ) : (
+            <>
+              {/* Mobile Orbit Layout (Default): Soft Star-Orbit Core + Rounded Cloud Pods */}
+              {renderSoftOrbitCore(true)}
+              {activeModules.map((mod, idx) => renderInterestModule(mod, idx, true))}
+              {state.bottomOrder.map((secKey) => renderBottomSection(secKey))}
+            </>
+          )}
         </div>
 
-        <footer className="relative z-10 mt-4 pt-3 border-t border-current/12 flex items-center justify-between gap-2.5">
-          <div className="min-w-0 space-y-1 opacity-75">
-            <div className="inline-flex items-center gap-1.5 text-[9px] font-mono-tech whitespace-nowrap">
-              <span className="px-1.5 py-0.5 rounded bg-current/10 font-bold">
-                {CARD_VERSION}
-              </span>
-              <span className="truncate font-semibold">星結帖 ホシムスビ·扩列卡</span>
-            </div>
-            <div className={`text-[9px] font-mono-tech truncate ${t.textMuted}`}>
-              {state.nickname.trim() ? `@${state.nickname.trim()}` : 'HOSHIMUSUBI'}
-            </div>
-          </div>
-
+        {/* Expressive High-Impact Mobile Promo CTA Banner + Version Signature */}
+        <footer className="relative z-10 mt-4 pt-3 border-t border-current/12 space-y-2.5">
           {(() => {
             const promoUrl = getPromoSiteUrl();
             const displayHost = formatPromoDisplayUrl(promoUrl);
+            const sharpPromo =
+              state.theme === 'endfield' ||
+              state.theme === 'phantom' ||
+              state.theme === 'arknights' ||
+              state.theme === 'valorant' ||
+              state.theme === 'delta';
             return (
-              <div className="flex items-center gap-2 shrink-0 pl-2.5 pr-1.5 py-1 rounded-xl border border-current/12 bg-current/[0.04]">
-                <div className="text-right min-w-0 max-w-[120px]">
-                  <div className={`text-[10px] font-black leading-tight whitespace-nowrap ${t.textPrimary}`}>
-                    扫码做同款
+              <div
+                className={`relative overflow-hidden flex items-center justify-between gap-3 pl-3.5 pr-2.5 py-2.5 ${
+                  sharpPromo ? 'rounded-md' : 'rounded-2xl'
+                } ${t.promoShell}`}
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="inline-flex items-center gap-1">
+                    <span
+                      className={`px-2 py-0.5 text-[9px] font-black tracking-wider whitespace-nowrap ${
+                        sharpPromo ? 'rounded-sm' : 'rounded-full'
+                      } ${t.promoPill}`}
+                    >
+                      ✦ 免费一键生成同款
+                    </span>
                   </div>
                   <div
-                    className={`text-[8.5px] font-mono-tech leading-tight mt-0.5 truncate ${t.textMuted}`}
+                    className={`text-[15px] font-black tracking-wide leading-tight whitespace-nowrap ${t.promoHeadline}`}
+                  >
+                    扫码做同款扩列卡 →
+                  </div>
+                  <div
+                    className={`text-[9.5px] font-mono-tech font-bold truncate opacity-90 ${t.promoSub}`}
                     title={promoUrl}
                   >
                     {displayHost}
                   </div>
                 </div>
-                {promoUrl && <PromoQrCode value={promoUrl} size={40} />}
+
+                {promoUrl && (
+                  <div className="p-1 bg-white rounded-xl shadow-[0_4px_14px_rgba(0,0,0,0.22)] shrink-0">
+                    <PromoQrCode value={promoUrl} size={52} />
+                  </div>
+                )}
               </div>
             );
           })()}
+
+          <div className="flex items-center justify-between gap-2 text-[9px] font-mono-tech opacity-75">
+            <div className="inline-flex items-center gap-1.5 min-w-0 whitespace-nowrap">
+              <span className="px-1.5 py-0.5 rounded bg-current/10 font-bold">
+                {CARD_VERSION}
+              </span>
+              <span className="truncate font-semibold">星結帖 ホシムスビ·扩列卡</span>
+            </div>
+            <span className={`truncate ${t.textMuted}`}>
+              {state.nickname.trim() ? `@${state.nickname.trim()}` : 'HOSHIMUSUBI'}
+            </span>
+          </div>
         </footer>
       </div>
     );
@@ -1416,10 +1907,41 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           className="pointer-events-none absolute inset-0 schale-dot-overlay opacity-40"
         />
       )}
+      {state.theme === 'genshin' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 genshin-star-overlay opacity-50"
+        />
+      )}
 
       {/* Top Poster Header Bar */}
       <header className="relative z-10 flex items-center justify-between gap-3 pb-4 mb-5 border-b border-current/12">
         <div className="flex items-center gap-2.5 min-w-0">
+          {state.theme === 'genshin' && (
+            <span className="px-2.5 py-0.5 rounded-full bg-[#3B4255] border border-[#D3BC8E] text-[#F5E4B8] text-[10.5px] font-astral font-bold tracking-wider whitespace-nowrap shrink-0">
+              ✦ TEYVAT
+            </span>
+          )}
+          {state.theme === 'arknights' && (
+            <span className="px-2 py-0.5 bg-[#00B2FF] text-[#081018] text-[10.5px] font-mono-tech font-black tracking-wider whitespace-nowrap shrink-0">
+              PRTS
+            </span>
+          )}
+          {state.theme === 'honor' && (
+            <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#E5BC6E] to-[#C8963E] text-[#0E1629] text-[10.5px] font-black tracking-wider whitespace-nowrap shrink-0">
+              ◆ GLORY
+            </span>
+          )}
+          {state.theme === 'valorant' && (
+            <span className="px-2 py-0.5 bg-[#FF4655] text-white border-r-2 border-[#ECE8E1] text-[10.5px] font-tech font-black tracking-wider whitespace-nowrap shrink-0">
+              // PROTOCOL
+            </span>
+          )}
+          {state.theme === 'delta' && (
+            <span className="px-2 py-0.5 rounded-sm bg-[#00F59B] text-[#07130E] text-[10.5px] font-mono-tech font-black tracking-wider whitespace-nowrap shrink-0">
+              ▲ G.T.I.
+            </span>
+          )}
           {state.theme === 'zzz' && (
             <span className="px-2 py-0.5 rounded-full bg-[#D8FA00] text-[#111215] text-[10.5px] font-black whitespace-nowrap shrink-0">
               INTER-KNOT
@@ -1471,8 +1993,8 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
         )}
       </div>
 
-      {/* Bottom Footer Signature: Bottom-Left Version Badge + Bottom-Right "做同款" Promo QR */}
-      <footer className="relative z-10 mt-5 pt-3.5 border-t border-current/12 flex items-center justify-between gap-4">
+      {/* Bottom Footer Signature: Bottom-Left Version Badge + High-Tension Promo QR CTA */}
+      <footer className="relative z-10 mt-5 pt-4 border-t border-current/12 flex items-center justify-between gap-4">
         <div className="flex flex-col gap-1 min-w-0 opacity-75">
           <span className="inline-flex items-center gap-2 text-[10px] font-mono-tech whitespace-nowrap">
             <span className="px-2 py-0.5 rounded-md bg-current/10 font-bold tracking-wider">
@@ -1488,20 +2010,45 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
         {(() => {
           const promoUrl = getPromoSiteUrl();
           const displayHost = formatPromoDisplayUrl(promoUrl);
+          const sharpPromo =
+              state.theme === 'endfield' ||
+              state.theme === 'phantom' ||
+              state.theme === 'arknights' ||
+              state.theme === 'valorant' ||
+              state.theme === 'delta';
           return (
-            <div className="flex items-center gap-2.5 shrink-0 pl-3.5 pr-2 py-1.5 rounded-2xl border border-current/14 bg-current/[0.04]">
-              <div className="text-right min-w-0">
-                <div className={`text-[11px] font-black tracking-wide whitespace-nowrap ${t.textPrimary}`}>
-                  做同款扩列卡 · 扫码直达
+            <div
+              className={`relative overflow-hidden flex items-center gap-3.5 shrink-0 pl-4 pr-2.5 py-2 ${
+                sharpPromo ? 'rounded-md' : 'rounded-2xl'
+              } ${t.promoShell}`}
+            >
+              <div className="text-right min-w-0 space-y-1">
+                <div className="flex justify-end">
+                  <span
+                    className={`px-2 py-0.5 text-[9.5px] font-black tracking-wider whitespace-nowrap ${
+                      sharpPromo ? 'rounded-sm' : 'rounded-full'
+                    } ${t.promoPill}`}
+                  >
+                    ✦ 免费一键生成同款
+                  </span>
                 </div>
                 <div
-                  className={`text-[9.5px] font-mono-tech mt-0.5 whitespace-nowrap ${t.textMuted}`}
+                  className={`text-[15px] font-black tracking-wide leading-tight whitespace-nowrap ${t.promoHeadline}`}
+                >
+                  扫码做同款扩列卡 →
+                </div>
+                <div
+                  className={`text-[10px] font-mono-tech font-bold leading-none whitespace-nowrap opacity-90 ${t.promoSub}`}
                   title={promoUrl}
                 >
                   {displayHost}
                 </div>
               </div>
-              {promoUrl && <PromoQrCode value={promoUrl} size={48} />}
+              {promoUrl && (
+                <div className="p-1 bg-white rounded-xl shadow-[0_4px_14px_rgba(0,0,0,0.22)] shrink-0">
+                  <PromoQrCode value={promoUrl} size={58} />
+                </div>
+              )}
             </div>
           );
         })()}

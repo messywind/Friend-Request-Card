@@ -15,6 +15,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Smartphone,
+  Users,
   X,
 } from 'lucide-react';
 import { ContactInfo, FriendCardState } from './types/card';
@@ -24,6 +25,7 @@ import { EditorPanel } from './components/EditorPanel';
 import { CardCanvas } from './components/CardCanvas';
 import { BrandLogo } from './components/BrandLogo';
 import { ScaledPreviewStage } from './components/ScaledPreviewStage';
+import { GroupQrModal } from './components/GroupQrModal';
 
 const STORAGE_KEY = 'acg_friend_request_card_v3';
 const SPLIT_WIDTH_KEY = 'acg_friend_card_split_width';
@@ -44,7 +46,10 @@ function migrateLoadedState(raw: unknown): FriendCardState | null {
   if (!parsed.modules || !parsed.ips) return null;
 
   if (parsed.gender !== '男' && parsed.gender !== '女') {
-    parsed.gender = '';
+    parsed.gender = '男';
+  }
+  if (typeof parsed.showCnPrefix !== 'boolean') {
+    parsed.showCnPrefix = false;
   }
   if (!Array.isArray(parsed.photos)) {
     parsed.photos = [];
@@ -143,6 +148,7 @@ export const App: React.FC = () => {
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [exportedUrl, setExportedUrl] = useState<string | null>(null);
+  const [showGroupModal, setShowGroupModal] = useState(false);
 
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
   const editorPaneRef = useRef<HTMLDivElement | null>(null);
@@ -334,7 +340,7 @@ export const App: React.FC = () => {
           </div>
 
           {/* Center Quick Theme Switcher (Ultra-Wide Desktop) */}
-          <div className="hidden 2xl:flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10 shrink-0">
+          <div className="hidden 2xl:flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10 min-w-0 max-w-[680px] overflow-x-auto">
             {THEME_METAS.map((t) => {
               const active = state.theme === t.id;
               return (
@@ -412,6 +418,15 @@ export const App: React.FC = () => {
                 <span>扩列卡画布</span>
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setShowGroupModal(true)}
+              className="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-white/8 hover:bg-white/14 text-zinc-200 hover:text-white border border-white/12 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+            >
+              <Users className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+              <span>加入群聊</span>
+            </button>
 
             <button
               type="button"
@@ -573,12 +588,9 @@ export const App: React.FC = () => {
             {/* Zero-Shift Preview Control Bar with Gliding Segmented Pill */}
             <div className="mb-3.5 rounded-2xl bg-[#12151e] border border-white/10 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 max-w-[1040px] mx-auto">
               <div className="flex items-center gap-2 min-w-0 flex-1">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
                 <span className="text-xs font-bold text-zinc-200 whitespace-nowrap">
                   实时渲染画布
-                </span>
-                <span className="text-[11px] font-mono-tech text-zinc-400 truncate">
-                  · {exportFormat === 'poster' ? '横版环绕海报 (1880px)' : '竖版手机长图 (1050px)'}
                 </span>
               </div>
 
@@ -787,6 +799,10 @@ export const App: React.FC = () => {
           </div>
         </div>
       )}
+      <GroupQrModal
+        open={showGroupModal}
+        onClose={() => setShowGroupModal(false)}
+      />
     </div>
   );
 };

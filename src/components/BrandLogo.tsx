@@ -29,6 +29,51 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       };
     }
     switch (theme) {
+      case 'genshin':
+        return {
+          ring1: '#E8D4A2',
+          ring2: '#69C0FF',
+          star: '#FFF5D6',
+          bg: 'bg-[#3B4255] border-[#D3BC8E]/80 shadow-sm',
+          kanji: 'text-[#2E3548]',
+          kana: 'text-[#A68246]',
+        };
+      case 'arknights':
+        return {
+          ring1: '#00B2FF',
+          ring2: '#F4F6F9',
+          star: '#00B2FF',
+          bg: 'bg-[#171B22] border-[#00B2FF]/65',
+          kanji: 'text-[#F4F6F9]',
+          kana: 'text-[#00B2FF]',
+        };
+      case 'honor':
+        return {
+          ring1: '#E5BC6E',
+          ring2: '#38C6F4',
+          star: '#FFF1C2',
+          bg: 'bg-[#16223C] border-[#E5BC6E]/65',
+          kanji: 'text-[#FAF0D7]',
+          kana: 'text-[#E5BC6E]',
+        };
+      case 'valorant':
+        return {
+          ring1: '#FF4655',
+          ring2: '#ECE8E1',
+          star: '#FF4655',
+          bg: 'bg-[#162330] border-[#FF4655]/75',
+          kanji: 'text-[#ECE8E1]',
+          kana: 'text-[#FF4655]',
+        };
+      case 'delta':
+        return {
+          ring1: '#00F59B',
+          ring2: '#94A3B8',
+          star: '#00F59B',
+          bg: 'bg-[#121D19] border-[#00F59B]/65',
+          kanji: 'text-[#ECFDF5]',
+          kana: 'text-[#00F59B]',
+        };
       case 'endfield':
         return {
           ring1: '#141519',
