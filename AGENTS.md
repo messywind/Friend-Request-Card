@@ -9,10 +9,12 @@ AI Coding Agent specification and project invariants for `Friend-Request-Card`. 
 - **Commands**:
   - Dev server: `npm run dev` (default `http://localhost:5173`)
   - Typecheck & production build: `npm run build` (`tsc -b && vite build` — must pass with 0 errors before completion)
+  - Cloudflare Pages local emulator: `npm run pages:dev` (builds and serves via `wrangler pages dev dist --port 8788`)
 
-## 2. Card Versioning Protocol (Mandatory)
+## 2. Card Versioning & Promo Footer Protocol (Mandatory)
 
-- **Single Source of Truth**: `CARD_VERSION` in `src/constants/version.ts` (initialized at `'ver 1.0'`), rendered at the **bottom-left corner** of both Poster and Mobile Long-Card footers in `src/components/CardCanvas.tsx`.
+- **Single Source of Truth**: `CARD_VERSION` in `src/constants/version.ts` (currently `'ver 1.1'`), rendered at the **bottom-left corner** of both Poster and Mobile Long-Card footers in `src/components/CardCanvas.tsx`.
+- **Promo QR Footer**: Bottom-right corner of both Poster and Mobile footers renders the "做同款" vector QR (`src/components/PromoQrCode.tsx`) and display URL resolved by `getPromoSiteUrl()` (`src/constants/site.ts`, preferring `VITE_SITE_URL` and falling back to `window.location.origin`).
 - **When to Bump**: Increment `CARD_VERSION` (e.g., `ver 1.1` for notable feature/theme additions, `ver 2.0` for major architectural or layout overhauls) whenever delivering a major update. Keep minor bugfixes/typo tweaks on the current version unless requested.
 
 ## 3. Domain Schema & Form Validation Invariants
@@ -55,5 +57,7 @@ All required-field checks live in `src/utils/validation.ts` and block PNG export
   - Desktop (`xl:`): Maintain **independent scrollbars** on Left Editor and Right Canvas, **draggable vertical split resizer** (`cursor-col-resize`, double-click reset), and top-bar view switcher (`填写表单 | 分栏同屏 | 扩列卡画布` + top-left collapse toggle). Keep `[海报版 | 手机长图]` solely in the canvas toolbar (no duplicate top-bar format buttons).
   - Dual `renderMode` (`'poster'` 940px -> `1880px` @2x PNG vs `'mobile'` 420px -> `1050px` @2.5x PNG): Do not use viewport `@media (min-width: ...)` inside `CardCanvas` to switch between poster and mobile layouts, or offscreen desktop exports of `手机长图` will break. Wrap live `poster` preview in `ScaledPreviewStage` so narrow viewports scale proportionally with zero horizontal overflow.
 - **Data & Asset Hygiene**:
-  - Preserve backwards-compatible `localStorage` migration (`migrateLoadedState` on `acg_friend_request_card_v3`) so existing user profiles and uploaded cards are never wiped on schema updates.
-  - Never modify or delete the user's raw source directory `扩列卡/`; store web-optimized (`sips`-converted JPG/PNG/SVG) presets in `public/presets/`.
+  - Preserve backwards-compatible `localStorage` migration (`migrateLoadedState` on `acg_friend_request_card_v3`) so existing user profiles and uploaded cards are never wiped on schema updates (including stripping deprecated `/presets/*` URLs).
+  - **No Static Preset Images**: Do not reintroduce bundled sample images under `public/presets/` or demo-fill buttons. Interest modules (`我看`/`我推`) and avatar selection use the hybrid Bangumi (`bgm.tv`) asset library (`src/data/bgmCurated.ts` + `src/utils/bgmApi.ts` + `src/components/BgmAssetLibraryModal.tsx`) alongside local file upload.
+  - **Same-Origin Proxy & PNG Export**: Route all Bangumi API and image requests through `/api/bgm/*` and `/img/bgm/*` (configured in `vite.config.ts`, `docker/nginx.conf`, and Cloudflare Pages `functions/api/bgm/[[path]].ts` + `functions/img/bgm/[[path]].ts`), and keep `crossOrigin="anonymous"` on non-`data:` `<img>` elements in `CardCanvas.tsx` so `domToPng` never fails with tainted canvas errors.
+  - Never modify or delete the user's raw source directory `扩列卡/`.
