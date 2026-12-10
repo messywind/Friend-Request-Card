@@ -13,7 +13,7 @@ AI Coding Agent specification and project invariants for `Friend-Request-Card`. 
 
 ## 2. Card Versioning & Promo Footer Protocol (Mandatory)
 
-- **Single Source of Truth**: `CARD_VERSION` in `src/constants/version.ts` (currently `'ver 1.5'`), rendered at the **bottom-left corner** of both Poster and Mobile Long-Card footers in `src/components/CardCanvas.tsx`.
+- **Single Source of Truth**: `CARD_VERSION` in `src/constants/version.ts` (currently `'ver 1.6'`), rendered at the **bottom-left corner** of both Poster and Mobile Long-Card footers in `src/components/CardCanvas.tsx`.
 - **Promo QR Footer**: Bottom-right corner of both Poster and Mobile footers renders the "做同款" vector QR (`src/components/PromoQrCode.tsx`) and display URL resolved by `getPromoSiteUrl()` (`src/constants/site.ts`, preferring `VITE_SITE_URL` and falling back to `window.location.origin`).
 - **When to Bump**: Increment `CARD_VERSION` (e.g., `ver 1.1` for notable feature/theme additions, `ver 2.0` for major architectural or layout overhauls) whenever delivering a major update. Keep minor bugfixes/typo tweaks on the current version unless requested.
 

@@ -16,5 +16,5 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "proxy", "functions", "vite.config.ts"]
+  "include": ["src", "proxy", "server", "functions", "vite.config.ts"]
 }

@@ -9,3 +9,5 @@ dist
 !.env.example
 README.md
 扩列卡
+
+.bgm-cache/

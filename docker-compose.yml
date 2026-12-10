@@ -1,5 +1,14 @@
 services:
+  bgm-cache:
+    build:
+      context: .
+      target: bgm-cache
+    restart: unless-stopped
+    volumes:
+      - bgm-data:/data
   friend-request-card:
+    depends_on:
+      - bgm-cache
     build:
       context: .
       dockerfile: Dockerfile
@@ -11,6 +20,7 @@ services:
     ports:
       - "${BIND_HOST:-0.0.0.0}:${APP_PORT:-8080}:80"
     environment:
+      BGM_API_ORIGIN: http://bgm-cache:8787
       TZ: ${TZ:-Asia/Shanghai}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null 2>&1 || exit 1"]
@@ -18,3 +28,6 @@ services:
       timeout: 3s
       retries: 3
       start_period: 5s
+
+volumes:
+  bgm-data:

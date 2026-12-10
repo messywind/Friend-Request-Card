@@ -14,15 +14,27 @@ ENV VITE_SITE_URL=${VITE_SITE_URL}
 # Copy source files and build production bundle
 COPY index.html tsconfig.json vite.config.ts ./
 COPY proxy ./proxy
+COPY server ./server
 COPY public ./public
 COPY src ./src
 RUN npm run build
+
+FROM node:22-alpine AS bgm-cache
+WORKDIR /app
+COPY package.json ./
+COPY server ./server
+COPY proxy ./proxy
+ENV BGM_CACHE_PATH=/data/queries.sqlite
+RUN mkdir -p /data && chown node:node /data
+USER node
+CMD ["node", "--experimental-strip-types", "server/main.ts"]
 
 FROM nginx:1.27-alpine AS runner
 
 # Remove default nginx config and install SPA config
 RUN rm -f /etc/nginx/conf.d/default.conf
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+ENV BGM_API_ORIGIN=https://api.bgm.tv
+COPY docker/nginx.conf /etc/nginx/templates/default.conf.template
 
 # Copy built static assets from builder
 COPY --from=builder /app/dist /usr/share/nginx/html

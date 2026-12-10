@@ -1,0 +1,10 @@
+{
+  "name": "friend-request-card-local",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-01-01",
+  "d1_databases": [{
+    "binding": "BGM_DB",
+    "database_name": "bgm-cache-local",
+    "database_id": "00000000-0000-0000-0000-000000000001"
+  }]
+}
