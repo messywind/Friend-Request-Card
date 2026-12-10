@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   ChevronRight,
@@ -75,6 +76,10 @@ const REGION_STYLE: Record<
     label: 'text-fuchsia-300',
   },
 };
+
+const ChinaSvgMap = lazy(() =>
+  import('./ChinaSvgMap').then((m) => ({ default: m.ChinaSvgMap }))
+);
 
 const shortProvinceName = (name: string) =>
   name.replace(/(省|市|壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区)$/, '');
@@ -175,26 +180,27 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
     onClose();
   };
 
-  return (
+  return createPortal(
     <div
+      data-modal-root="true"
       data-no-swipe="true"
-      className="fixed inset-0 z-50 bg-black/78 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 z-[100] w-screen h-[100dvh] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-2xl max-h-[90dvh] rounded-t-3xl sm:rounded-2xl bg-[#11141d] border-t sm:border border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden"
+        className="w-full max-w-full sm:max-w-2xl max-h-[88dvh] rounded-t-2xl sm:rounded-2xl bg-[#11141d] border-t sm:border border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="px-4 py-3.5 border-b border-white/10 bg-[#151924] flex items-center justify-between gap-2">
+        <div className="shrink-0 px-3.5 sm:px-4 py-2.5 sm:py-3.5 border-b border-white/10 bg-[#151924] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-sky-500/18 border border-sky-400/35 text-sky-300 flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-sky-500/18 border border-sky-400/35 text-sky-300 flex items-center justify-center shrink-0">
               <Compass className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <h4 className="text-sm font-black text-white truncate">选择国内常驻省市</h4>
-              <p className="text-[11px] text-zinc-400 truncate">
-                点击地图或搜索直达 · 城市可不选
+              <p className="text-[11px] text-zinc-400 truncate hidden sm:block">
+                支持 1:1 地图点选、大区分区或搜索直达 · 城市可不选
               </p>
             </div>
           </div>
@@ -230,7 +236,7 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="关闭地区选择"
-              className="p-1.5 rounded-lg bg-white/6 hover:bg-white/14 text-zinc-400 hover:text-white transition cursor-pointer"
+              className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/18 text-zinc-200 hover:text-white flex items-center justify-center transition cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -238,7 +244,7 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
         </div>
 
         {/* Search Bar + Hot Cities */}
-        <div className="px-4 py-2.5 border-b border-white/8 bg-[#0f121a] space-y-2.5">
+        <div className="shrink-0 px-3.5 sm:px-4 py-2.5 border-b border-white/8 bg-[#0f121a] space-y-2">
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -288,7 +294,7 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 sm:px-4 py-3 space-y-3">
           {keyword.trim() ? (
             searchMatches.length === 0 ? (
               <div className="py-10 text-center text-xs text-zinc-500">
@@ -322,61 +328,18 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
               </div>
             )
           ) : viewMode === 'map' ? (
-            <div className="space-y-3">
-              {/* Interactive China Geographic Tile Map */}
-              <div className="rounded-2xl bg-[#0b0e15] border border-white/10 p-3 sm:p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                  <span className="text-[11px] font-bold text-zinc-300 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-sky-400" />
-                    中国地理互动星图（点击省份选城市）
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2 text-[10px] text-zinc-400">
-                    {(['华东', '华北', '华南', '西南'] as ChinaRegionGroup[]).map(
-                      (r) => (
-                        <span key={r} className="inline-flex items-center gap-1">
-                          <span
-                            className={`w-2 h-2 rounded-full ${REGION_STYLE[r].dot}`}
-                          />
-                          {r}
-                        </span>
-                      )
-                    )}
-                  </div>
+            <Suspense
+              fallback={
+                <div className="aspect-[800/585] rounded-2xl bg-[#0a0e17] border border-white/10 flex items-center justify-center text-xs text-zinc-400">
+                  正在加载中国地图...
                 </div>
-
-                <div
-                  className="grid gap-1 sm:gap-1.5 mx-auto max-w-[440px]"
-                  style={{
-                    gridTemplateColumns: 'repeat(9, minmax(0, 1fr))',
-                    gridTemplateRows: 'repeat(8, minmax(34px, auto))',
-                  }}
-                >
-                  {CHINA_MAP_TILES.map((tile) => {
-                    const isSelected = selectedProv === tile.province;
-                    const style = REGION_STYLE[tile.region];
-                    return (
-                      <button
-                        key={tile.province}
-                        type="button"
-                        title={tile.province}
-                        onClick={() => handlePickProvince(tile.province)}
-                        style={{
-                          gridColumn: tile.col,
-                          gridRow: tile.row,
-                        }}
-                        className={`rounded-lg border flex flex-col items-center justify-center leading-none py-1 transition-all duration-150 cursor-pointer select-none ${
-                          isSelected
-                            ? 'bg-sky-500 border-sky-200 text-white font-black scale-105 shadow-[0_0_16px_rgba(56,189,248,0.65)] z-10'
-                            : `${style.idle} font-bold`
-                        }`}
-                      >
-                        <span className="text-[12px] sm:text-[13px]">{tile.short}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+              }
+            >
+              <ChinaSvgMap
+                selectedProvince={selectedProv}
+                onSelectProvince={handlePickProvince}
+              />
+            </Suspense>
           ) : (
             <div className="space-y-3">
               {CHINA_REGION_ORDER.map((region) => {
@@ -464,7 +427,7 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
         </div>
 
         {/* Sticky Footer */}
-        <div className="px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-white/10 bg-[#141822] flex items-center justify-between gap-2">
+        <div className="shrink-0 px-3.5 sm:px-4 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom))] border-t border-white/10 bg-[#141822] flex items-center justify-between gap-2">
           <div className="text-xs text-zinc-300 truncate">
             {selectedProv ? (
               <span>
@@ -497,6 +460,13 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
             )}
             <button
               type="button"
+              onClick={onClose}
+              className="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/8 hover:bg-white/14 text-zinc-300 transition cursor-pointer"
+            >
+              取消
+            </button>
+            <button
+              type="button"
               disabled={!selectedProv}
               onClick={() => {
                 onConfirm(selectedProv, selectedCity);
@@ -509,7 +479,8 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
