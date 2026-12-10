@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadCard, saveCard, importLegacyImages, releaseRemovedImages } from './utils/storage';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import {
   AlertCircle,
   CheckCircle2,
@@ -308,7 +308,14 @@ export const App: React.FC = () => {
 
   const handleMobileTouchStart = (e: React.TouchEvent) => {
     if (window.innerWidth >= 1280 || e.touches.length !== 1) return;
-    if (showErrorModal || showGroupModal || Boolean(exportedUrl)) return;
+    if (
+      showErrorModal ||
+      showGroupModal ||
+      Boolean(exportedUrl) ||
+      Boolean(document.querySelector('[data-modal-root="true"]'))
+    ) {
+      return;
+    }
     const touch = e.touches[0];
     // Preserve iOS Safari edge back-swipe gesture
     if (touch.clientX < 20) return;
@@ -466,7 +473,7 @@ export const App: React.FC = () => {
       {warning && <div role="status" className="bg-amber-950 p-2 text-center text-sm text-amber-100">{warning}</div>}
       {/* Top Sticky Command Bar */}
       <header className="sticky top-0 z-40 shrink-0 backdrop-blur-xl bg-[#0c0e15]/90 border-b border-white/10">
-        <div className="max-w-[1720px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="max-w-[1720px] mx-auto px-3 sm:px-6 h-12 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
           {/* Left Brand + Quick Top-Left Sidebar Collapse/Expand Button */}
           <div className="flex items-center gap-2.5 min-w-0">
             <button
@@ -632,8 +639,8 @@ export const App: React.FC = () => {
           </div>
         </div>
 
-        {/* Mobile/Tablet Gliding View Tab Bar (< xl) with Swipe Affordance */}
-        <div className="xl:hidden border-t border-white/8 px-3 py-2 bg-[#0e1018]">
+        {/* Mobile/Tablet Gliding View Tab Bar (< xl) */}
+        <div className="xl:hidden border-t border-white/8 px-3 py-1.5 bg-[#0e1018]">
           <div className="relative grid grid-cols-2 rounded-xl bg-white/6 p-0.5 border border-white/10 select-none">
             <span
               aria-hidden="true"
@@ -646,7 +653,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => handleSwitchMobileTab('edit')}
-              className={`relative z-10 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+              className={`relative z-10 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 mobileTab === 'edit' ? 'text-white' : 'text-zinc-400'
               }`}
             >
@@ -661,18 +668,13 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => handleSwitchMobileTab('preview')}
-              className={`relative z-10 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+              className={`relative z-10 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 mobileTab === 'preview' ? 'text-black' : 'text-zinc-400'
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
               <span>扩列卡画布</span>
             </button>
-          </div>
-          <div className="mt-1 flex items-center justify-center text-[10px] text-zinc-500 select-none">
-            {mobileTab === 'edit'
-              ? '← 左滑随时预览扩列卡 · 切换不丢填写位置'
-              : '右滑返回继续编辑表单 →'}
           </div>
         </div>
       </header>
@@ -700,7 +702,7 @@ export const App: React.FC = () => {
                 ? ({ '--left-pane-w': `${leftWidth}px` } as React.CSSProperties)
                 : undefined
             }
-            className={`mobile-swipe-pane px-3 sm:px-6 pt-3 pb-[calc(3rem+env(safe-area-inset-bottom))] xl:px-0 xl:h-full xl:overflow-y-auto xl:[scrollbar-gutter:stable] xl:py-5 overscroll-contain shrink-0 ${
+            className={`mobile-swipe-pane min-w-0 box-border px-3 sm:px-6 pt-3 pb-[calc(3rem+env(safe-area-inset-bottom))] xl:px-0 xl:h-full xl:overflow-y-auto xl:[scrollbar-gutter:stable] xl:py-5 overscroll-contain shrink-0 ${
               !showLeftDesktop
                 ? 'xl:hidden'
                 : desktopView === 'form'
@@ -776,7 +778,7 @@ export const App: React.FC = () => {
           {/* Right Pane: Live Interactive Card Preview Stage */}
           <div
             ref={previewPaneRef}
-            className={`mobile-swipe-pane px-3 sm:px-6 pt-3 pb-[calc(3rem+env(safe-area-inset-bottom))] xl:px-0 xl:flex-1 xl:min-w-0 xl:w-full xl:h-full xl:overflow-y-auto xl:[scrollbar-gutter:stable] xl:py-5 overscroll-contain ${
+            className={`mobile-swipe-pane min-w-0 box-border px-3 sm:px-6 pt-3 pb-[calc(3rem+env(safe-area-inset-bottom))] xl:px-0 xl:flex-1 xl:min-w-0 xl:w-full xl:h-full xl:overflow-y-auto xl:[scrollbar-gutter:stable] xl:py-5 overscroll-contain ${
               !showRightDesktop
                 ? 'xl:hidden'
                 : desktopView === 'split'
@@ -877,116 +879,137 @@ export const App: React.FC = () => {
       )}
 
       {/* Validation Error Modal */}
-      {showErrorModal && allErrors.length > 0 && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#151821] border border-rose-500/50 shadow-2xl p-5 space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shrink-0">
-                  <AlertCircle className="w-5 h-5" />
+      {showErrorModal &&
+        allErrors.length > 0 &&
+        createPortal(
+          <div
+            data-modal-root="true"
+            className="fixed inset-0 z-[100] w-screen h-[100dvh] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setShowErrorModal(false)}
+          >
+            <div
+              className="w-full max-w-md max-h-[86dvh] flex flex-col rounded-2xl bg-[#151821] border border-rose-500/50 shadow-2xl p-4 sm:p-5 space-y-4 overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="shrink-0 flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shrink-0">
+                    <AlertCircle className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm sm:text-base font-black text-white">
+                      导出前请先完善必填项
+                    </h3>
+                    <p className="text-xs text-zinc-400">
+                      共 {allErrors.length} 项未完成（点击直达编辑）
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-base font-black text-white">
-                    导出前请先完善必填项
-                  </h3>
-                  <p className="text-xs text-zinc-400">
-                    共检测到 {allErrors.length} 项必填信息尚未完成（点击条目直达编辑）
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowErrorModal(false)}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-              {allErrors.map((err, idx) => (
                 <button
-                  key={idx}
                   type="button"
-                  onClick={() => jumpToSection(err.sectionId)}
-                  className="w-full text-left p-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/18 border border-rose-500/25 flex items-center justify-between gap-2 transition cursor-pointer"
+                  onClick={() => setShowErrorModal(false)}
+                  aria-label="关闭校验提示"
+                  className="w-8 h-8 rounded-lg bg-white/8 hover:bg-white/15 text-zinc-300 hover:text-white flex items-center justify-center cursor-pointer shrink-0"
                 >
-                  <span className="text-xs text-rose-200 font-medium">
-                    {idx + 1}. {err.message}
-                  </span>
-                  <span className="text-[11px] font-bold text-rose-300 shrink-0">
-                    去填写 →
-                  </span>
+                  <X className="w-4 h-4" />
                 </button>
-              ))}
-            </div>
+              </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowErrorModal(false);
-                  handleSwitchMobileTab('edit');
-                }}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-white text-black hover:bg-zinc-200 transition cursor-pointer"
-              >
-                继续填写
-              </button>
+              <div className="flex-1 min-h-0 space-y-2 overflow-y-auto pr-1">
+                {allErrors.map((err, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => jumpToSection(err.sectionId)}
+                    className="w-full text-left p-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/18 border border-rose-500/25 flex items-center justify-between gap-2 transition cursor-pointer"
+                  >
+                    <span className="text-xs text-rose-200 font-medium">
+                      {idx + 1}. {err.message}
+                    </span>
+                    <span className="text-[11px] font-bold text-rose-300 shrink-0">
+                      去填写 →
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="shrink-0 flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowErrorModal(false);
+                    setMobileTab('edit');
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-white text-black hover:bg-zinc-200 transition cursor-pointer"
+                >
+                  继续填写
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       {/* Exported Image Preview Modal */}
-      {exportedUrl && (
-        <div className="fixed inset-0 z-50 bg-black/82 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
-          <div className="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-[#141720] border border-white/15 shadow-2xl overflow-hidden">
-            <div className="px-4 sm:px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs sm:text-sm">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>
-                  {exportFormat === 'mobile' ? '手机竖版长图' : '横版环绕海报'}已生成（手机端可长按下方图片保存）
-                </span>
+      {exportedUrl &&
+        createPortal(
+          <div
+            data-modal-root="true"
+            className="fixed inset-0 z-[100] w-screen h-[100dvh] bg-black/82 backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
+            onClick={() => setExportedUrl(null)}
+          >
+            <div
+              className="w-full max-w-3xl max-h-[88dvh] flex flex-col rounded-2xl bg-[#141720] border border-white/15 shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="shrink-0 px-3.5 sm:px-5 py-3 border-b border-white/10 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs sm:text-sm min-w-0">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span className="truncate">
+                    {exportFormat === 'mobile' ? '手机长图' : '海报版'}已生成（手机可长按图片保存）
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setExportedUrl(null)}
+                  aria-label="关闭预览"
+                  className="w-8 h-8 rounded-lg bg-white/8 hover:bg-white/15 text-zinc-300 hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setExportedUrl(null)}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
-            <div className="flex-1 overflow-auto p-3 sm:p-4 bg-black/50 flex items-start justify-center">
-              <img
-                src={exportedUrl}
-                alt="Exported Friend Request Card"
-                className="max-w-full h-auto rounded-lg shadow-2xl border border-white/10"
-              />
-            </div>
+              <div className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 bg-black/50 flex items-start justify-center">
+                <img
+                  src={exportedUrl}
+                  alt="Exported Friend Request Card"
+                  className="max-w-full h-auto rounded-lg shadow-2xl border border-white/10"
+                />
+              </div>
 
-            <div className="px-4 sm:px-5 py-3 border-t border-white/10 flex items-center justify-end gap-2.5">
-              <a
-                href={exportedUrl}
-                download={`星結帖_${state.nickname.trim() || 'ACG'}_${
-                  exportFormat === 'mobile' ? '手机长图' : '海报版'
-                }_${state.theme}.png`}
-                className="px-4 py-2 rounded-xl text-xs font-black bg-amber-400 hover:bg-amber-300 text-black flex items-center gap-1.5 transition"
-              >
-                <Download className="w-3.5 h-3.5" />
-                再次保存 PNG 原图
-              </a>
-              <button
-                type="button"
-                onClick={() => setExportedUrl(null)}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 text-white transition cursor-pointer"
-              >
-                关闭预览
-              </button>
+              <div className="shrink-0 px-3.5 sm:px-5 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom))] border-t border-white/10 flex items-center justify-end gap-2.5">
+                <a
+                  href={exportedUrl}
+                  download={`星結帖_${state.nickname.trim() || 'ACG'}_${
+                    exportFormat === 'mobile' ? '手机长图' : '海报版'
+                  }_${state.theme}.png`}
+                  className="px-4 py-2 rounded-xl text-xs font-black bg-amber-400 hover:bg-amber-300 text-black flex items-center gap-1.5 transition"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  保存 PNG 原图
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setExportedUrl(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 text-white transition cursor-pointer"
+                >
+                  关闭
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
       <GroupQrModal
         open={showGroupModal}
         onClose={() => setShowGroupModal(false)}

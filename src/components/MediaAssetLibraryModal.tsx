@@ -1,5 +1,6 @@
 import { libraryResults, thumbnailProps } from '../utils/assetPreview';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   Disc3,
@@ -200,27 +201,28 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
 
   const placeholderText =
     mode === 'music'
-      ? '搜索歌手、乐队或专辑（如：MyGO、YOASOBI、ヨルシカ、周杰伦、米津玄師）...'
+      ? '搜歌手、乐队或专辑（如：MyGO、YOASOBI、周杰伦）...'
       : gameSource === 'bgm-game'
-        ? '搜索二游、JRPG、Galgame 或主机游戏（如：原神、绝区零、女神异闻录5、明日方舟）...'
+        ? '搜二游 / 主机游戏（如：原神、绝区零、P5R）...'
         : gameSource === 'itunes-game'
-          ? '搜索手机游戏获取 512×512 官方图标（如：王者荣耀、蔚蓝档案、鸣潮、世界计划）...'
-          : '搜索 Steam PC / 独立 / 3A 游戏（如：黑神话、艾尔登法环、空洞骑士、博德之门3）...';
+          ? '搜手游图标（如：王者、星铁、鸣潮、吃鸡）...'
+          : '搜 Steam 游戏（如：黑猴、老头环、空洞骑士）...';
 
-  return (
+  return createPortal(
     <div
+      data-modal-root="true"
       data-no-swipe="true"
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 z-[100] w-screen h-[100dvh] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-4xl max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#12151e] border-t sm:border border-white/14 shadow-[0_24px_80px_rgba(0,0,0,0.85)] overflow-hidden pb-[env(safe-area-inset-bottom)]"
+        className="w-full max-w-full sm:max-w-4xl h-[88dvh] sm:h-[85vh] max-h-[88dvh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-[#12151e] border-t sm:border border-white/14 shadow-[0_24px_80px_rgba(0,0,0,0.85)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-4 sm:px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-3 bg-[#161a26]">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-amber-400/15 border border-amber-400/35 text-amber-300 flex items-center justify-center shrink-0">
+        <div className="shrink-0 px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-white/10 flex items-center justify-between gap-2.5 bg-[#161a26]">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-400/15 border border-amber-400/35 text-amber-300 flex items-center justify-center shrink-0">
               {mode === 'music' ? (
                 <Disc3 className="w-4 h-4" />
               ) : (
@@ -231,24 +233,25 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
               <h3 className="text-sm font-black text-white truncate">
                 {modalTitle}
               </h3>
-              <p className="text-[11px] text-zinc-400 truncate">
+              <p className="text-[11px] text-zinc-400 truncate hidden sm:block">
                 {mode === 'music'
-                  ? 'iTunes 600×600 高清专辑封面 · 同源代理安全导出 PNG'
-                  : '优先 iTunes 512px 手游图标极速检索，支持切换 Steam / Bangumi 游戏'}
+                  ? '本地热门秒开 + iTunes 高清专辑封面检索'
+                  : '本地热门秒开 + 手游图标 / Steam / Bangumi 检索'}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition cursor-pointer shrink-0"
+            aria-label="关闭素材库"
+            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/18 text-zinc-200 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Search Bar + Source Switcher */}
-        <div className="px-4 sm:px-5 py-3 border-b border-white/8 space-y-2.5 bg-[#10131c]">
+        <div className="shrink-0 px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-white/8 space-y-2 bg-[#10131c]">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -266,7 +269,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                 onCompositionEnd={e => { setComposing(false); setQuery(e.currentTarget.value); }}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={placeholderText}
-                className="w-full rounded-xl bg-[#181c28] border border-white/12 pl-9 pr-8 py-2.5 text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-400 transition"
+                className="w-full min-w-0 rounded-xl bg-[#181c28] border border-white/12 pl-9 pr-8 py-2 text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-400 transition"
               />
               {query && (
                 <button
@@ -281,7 +284,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
             <button
               type="submit"
               disabled={loading || !query.trim()}
-              className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 disabled:opacity-45 text-black transition cursor-pointer shrink-0"
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 disabled:opacity-45 text-black transition cursor-pointer shrink-0"
             >
               搜索
             </button>
@@ -289,8 +292,8 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
 
           {/* Sub-tabs */}
           {mode === 'music' ? (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1.5 bg-black/35 p-1 rounded-xl border border-white/8">
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1 bg-black/35 p-0.5 rounded-xl border border-white/8">
                 <button
                   type="button"
                   onClick={() => setMusicCountry('jp')}
@@ -300,7 +303,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                       : 'text-zinc-400 hover:text-white'
                   }`}
                 >
-                  日区 / ACG 曲库 (JP)
+                  日区 / ACG (JP)
                 </button>
                 <button
                   type="button"
@@ -311,16 +314,16 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                       : 'text-zinc-400 hover:text-white'
                   }`}
                 >
-                  国区 / 华语曲库 (CN)
+                  国区 / 华语 (CN)
                 </button>
               </div>
-              <span className="text-[11px] text-zinc-500">
+              <span className="text-[11px] text-zinc-500 hidden sm:inline">
                 搜不到可切换 JP / CN 曲库重试
               </span>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex flex-wrap items-center gap-1.5 bg-black/35 p-1 rounded-xl border border-white/8">
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1 bg-black/35 p-0.5 rounded-xl border border-white/8 overflow-x-auto no-scrollbar">
                 {GAME_TABS.map((tab) => {
                   const active = gameSource === tab.id;
                   return (
@@ -328,7 +331,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                       key={tab.id}
                       type="button"
                       onClick={() => setGameSource(tab.id)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 whitespace-nowrap transition cursor-pointer ${
                         active
                           ? 'bg-sky-500 text-white shadow-sm'
                           : 'text-zinc-400 hover:text-white'
@@ -342,7 +345,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                   );
                 })}
               </div>
-              <span className="text-[11px] text-zinc-500">
+              <span className="text-[11px] text-zinc-500 hidden sm:inline">
                 {GAME_TABS.find((t) => t.id === gameSource)?.hint}
               </span>
             </div>
@@ -350,7 +353,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
         </div>
 
         {/* Main Content Grid */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3">
           {showingCurated && (
             <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
               <Flame className="w-3.5 h-3.5" />
@@ -386,7 +389,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                 未找到「{submittedQuery}」相关专辑，建议切换 JP / CN 曲库或尝试日文/英文名
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 sm:gap-3">
                 {displayedMusic.map((item) => {
                   const isSelected = staged.has(item.image);
                   const isExisting = existingSet.has(item.image);
@@ -427,12 +430,12 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="p-2.5 min-w-0">
-                        <div className="text-xs font-bold text-white truncate">
+                      <div className="p-2 min-w-0">
+                        <div className="text-[11px] sm:text-xs font-bold text-white truncate">
                           {item.title}
                         </div>
                         {item.subtitle && (
-                          <div className="text-[10.5px] text-zinc-400 truncate mt-0.5">
+                          <div className="text-[10px] text-zinc-400 truncate mt-0.5">
                             {item.subtitle}
                           </div>
                         )}
@@ -447,7 +450,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
               未找到「{submittedQuery}」相关游戏，可以切换上方「Bangumi 游戏 / 手游图标 / Steam 游戏」Tab 试试
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-6 sm:grid-cols-12 gap-2 sm:gap-3">
               {displayedGames.map((item) => {
                 const isSelected = staged.has(item.image);
                 const isExisting = existingSet.has(item.image);
@@ -464,6 +467,10 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                       })
                     }
                     className={`group text-left rounded-xl overflow-hidden border transition cursor-pointer bg-[#181c26] flex flex-col ${
+                      isSteamBanner
+                        ? 'col-span-3 sm:col-span-4'
+                        : 'col-span-2 sm:col-span-3'
+                    } ${
                       isSelected
                         ? 'border-amber-400 ring-2 ring-amber-400/40'
                         : isExisting
@@ -498,11 +505,11 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                         </span>
                       ) : null}
                     </div>
-                    <div className="p-2.5 min-w-0">
-                      <div className="text-xs font-bold text-white truncate">
+                    <div className="p-2 min-w-0">
+                      <div className="text-[11px] sm:text-xs font-bold text-white truncate">
                         {item.title}
                       </div>
-                      <div className="text-[10.5px] text-zinc-400 truncate mt-0.5">
+                      <div className="text-[10px] text-zinc-400 truncate mt-0.5">
                         {item.subtitle}
                       </div>
                     </div>
@@ -514,25 +521,25 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-4 sm:px-5 py-3 border-t border-white/10 bg-[#141824] flex items-center justify-between gap-3">
-          <div className="text-xs text-zinc-400 flex items-center gap-1.5">
+        <div className="shrink-0 px-3.5 sm:px-5 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom))] sm:py-3 border-t border-white/10 bg-[#141824] flex items-center justify-between gap-2">
+          <div className="text-xs text-zinc-400 flex items-center gap-1.5 min-w-0 truncate">
             <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             {selectionMode === 'single' ? (
-              <span>点击任意卡片即可直接替换当前图片</span>
+              <span className="truncate">点击卡片直接替换</span>
             ) : staged.size > 0 ? (
-              <span className="text-amber-300 font-bold">
-                已勾选 {staged.size} 项素材
+              <span className="text-amber-300 font-bold truncate">
+                已选 {staged.size} 项
               </span>
             ) : (
-              <span>点击卡片可多选，支持一键批量添加</span>
+              <span className="truncate">点击卡片可多选添加</span>
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/8 hover:bg-white/14 text-zinc-200 transition cursor-pointer"
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/8 hover:bg-white/14 text-zinc-200 transition cursor-pointer"
             >
               取消
             </button>
@@ -541,7 +548,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                 type="button"
                 disabled={staged.size === 0}
                 onClick={handleConfirmMulti}
-                className="px-4 py-1.5 rounded-xl text-xs font-black bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-black transition cursor-pointer"
+                className="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs font-black bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-black transition cursor-pointer"
               >
                 确认添加 ({staged.size})
               </button>
@@ -549,6 +556,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

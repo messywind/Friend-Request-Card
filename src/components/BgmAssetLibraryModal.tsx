@@ -1,5 +1,6 @@
 import { libraryResults, thumbnailProps } from '../utils/assetPreview';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   Check,
@@ -257,20 +258,21 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
     title ||
     (mode === 'anime' ? '番剧封面素材库' : '二次元角色素材库');
 
-  return (
+  return createPortal(
     <div
+      data-modal-root="true"
       data-no-swipe="true"
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-5"
+      className="fixed inset-0 z-[100] w-screen h-[100dvh] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-5"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-4xl max-h-[90dvh] rounded-t-3xl sm:rounded-2xl bg-[#12151e] border-t sm:border border-white/15 shadow-2xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]"
+        className="w-full max-w-full sm:max-w-4xl h-[88dvh] sm:h-[85vh] max-h-[88dvh] rounded-t-2xl sm:rounded-2xl bg-[#12151e] border-t sm:border border-white/15 shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="px-4 sm:px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-3 bg-[#161a25]">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-sky-500/18 border border-sky-400/35 text-sky-300 flex items-center justify-center shrink-0">
+        <div className="shrink-0 px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-white/10 flex items-center justify-between gap-2.5 bg-[#161a25]">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-sky-500/18 border border-sky-400/35 text-sky-300 flex items-center justify-center shrink-0">
               {mode === 'anime' ? (
                 <Film className="w-4 h-4" />
               ) : (
@@ -281,9 +283,9 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
               <h3 className="text-sm sm:text-base font-black text-white truncate">
                 {modalHeading}
               </h3>
-              <p className="text-[11px] text-zinc-400 truncate">
+              <p className="text-[11px] text-zinc-400 truncate hidden sm:block">
                 {selectionMode === 'multi'
-                  ? '精选热门榜秒开 · 支持中文/日文全库实时检索，可多选批量添加'
+                  ? '精选热门榜秒开 · 支持中文/日文/简称实时检索，可多选批量添加'
                   : '点击任意素材即可直接应用 · 支持全库实时搜索'}
               </p>
             </div>
@@ -291,14 +293,15 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-white/6 hover:bg-white/14 text-zinc-400 hover:text-white transition cursor-pointer shrink-0"
+            aria-label="关闭素材库"
+            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/18 text-zinc-200 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Search & Sub-Tabs Bar */}
-        <div className="px-4 sm:px-5 py-3 border-b border-white/8 space-y-2.5 bg-[#10131b]">
+        <div className="shrink-0 px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-white/8 space-y-2 bg-[#10131b]">
           {mode === 'character' && (
             <div className="flex items-center gap-1.5">
               <button
@@ -357,10 +360,10 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
                 onChange={(e) => setQuery(e.target.value)}
                   placeholder={
                     isAnimeSearchContext
-                      ? '输入番剧中文/日文名搜索 Bangumi 全库（如：MyGO、孤独摇滚、芙莉莲、EVA）...'
-                      : '输入二次元角色名搜索 Bangumi 全库（如：椎名立希、安和昴、后藤一里、初音未来）...'
+                      ? '搜番剧名或简称（如：MyGO、芙莉莲、咒回）...'
+                      : '搜角色名或外号（如：芙宁娜、流萤、爱音、波奇）...'
                   }
-                  className="w-full rounded-xl bg-[#181c28] border border-white/12 pl-9 pr-8 py-2 text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-sky-400"
+                  className="w-full min-w-0 rounded-xl bg-[#181c28] border border-white/12 pl-9 pr-8 py-2 text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-sky-400"
                 />
                 {query && (
                   <button
@@ -415,7 +418,7 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
         </div>
 
         {/* Body Grid */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3">
           {errorMsg && (
             <div className="rounded-xl bg-rose-500/15 border border-rose-500/40 px-3.5 py-2.5 text-xs text-rose-200">
               {errorMsg}
@@ -461,7 +464,7 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
                   没有找到匹配的番剧，换个关键词试试看吧
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-3">
                   {displayedAnime.map((anime) => {
                     const isExisting =
                       mode === 'anime' && existingSet.has(anime.image);
@@ -553,7 +556,7 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
                       : '没有找到匹配的角色，可以试试「按番剧挑角色」或换个名字'}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-3">
                     {(selectedAnimeForChars ? subjectChars : displayedChars).map(
                       (ch) => {
                         const isExisting = existingSet.has(ch.image);
@@ -649,42 +652,48 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
         </div>
 
         {/* Footer Bar */}
-        <div className="px-4 sm:px-5 py-3 border-t border-white/10 bg-[#161a25] flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] text-zinc-500">
-            数据来源：Bangumi 番组计划 (bgm.tv) · 同源反代加速，导出高清 PNG 无跨域问题
+        <div className="shrink-0 px-3.5 sm:px-5 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom))] sm:py-3 border-t border-white/10 bg-[#161a25] flex items-center justify-between gap-2">
+          <span className="text-xs text-zinc-400 truncate">
+            {selectionMode === 'single' ? (
+              '点击卡片直接替换'
+            ) : staged.size > 0 ? (
+              <span className="text-sky-300 font-bold">已选 {staged.size} 项</span>
+            ) : (
+              '点击卡片可多选批量添加'
+            )}
           </span>
 
-          {selectionMode === 'multi' ? (
-            <div className="flex items-center gap-2">
-              {staged.size > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setStaged(new Map())}
-                  className="px-2.5 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white bg-white/6 hover:bg-white/12 transition cursor-pointer"
-                >
-                  清空已选
-                </button>
-              )}
+          <div className="flex items-center gap-2 shrink-0">
+            {selectionMode === 'multi' && staged.size > 0 && (
+              <button
+                type="button"
+                onClick={() => setStaged(new Map())}
+                className="px-2.5 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white bg-white/6 hover:bg-white/12 transition cursor-pointer"
+              >
+                清空
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/8 hover:bg-white/14 text-zinc-200 transition cursor-pointer"
+            >
+              取消
+            </button>
+            {selectionMode === 'multi' && (
               <button
                 type="button"
                 disabled={staged.size === 0}
                 onClick={handleConfirmMulti}
-                className="px-4 py-1.5 rounded-xl text-xs font-black bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-white shadow-sm transition cursor-pointer"
+                className="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs font-black bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-white shadow-sm transition cursor-pointer"
               >
                 加入模块{staged.size > 0 ? ` (${staged.size})` : ''}
               </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/8 hover:bg-white/14 text-zinc-300 transition cursor-pointer"
-            >
-              取消
-            </button>
-          )}
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

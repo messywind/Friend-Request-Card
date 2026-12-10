@@ -420,7 +420,7 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
             </div>
           </div>
         ) : (
-          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+          <div className="space-y-2 sm:max-h-80 sm:overflow-y-auto sm:pr-1">
             {currentModule.items.map((item, idx) => (
               <div
                 key={item.id}

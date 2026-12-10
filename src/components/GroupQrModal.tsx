@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, Copy, X } from 'lucide-react';
 import { QqLogoIcon } from './SocialIcons';
 
@@ -33,17 +34,19 @@ export const GroupQrModal: React.FC<GroupQrModalProps> = ({ open, onClose }) => 
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+      data-modal-root="true"
+      data-no-swipe="true"
+      className="fixed inset-0 z-[100] w-screen h-[100dvh] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="relative max-w-sm w-full rounded-3xl bg-[#151822] border border-white/15 shadow-[0_24px_70px_rgba(0,0,0,0.75)] overflow-hidden"
+        className="relative max-w-sm w-full max-h-[88dvh] flex flex-col rounded-3xl bg-[#151822] border border-white/15 shadow-[0_24px_70px_rgba(0,0,0,0.75)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 pt-4 pb-3 border-b border-white/10 flex items-center justify-between">
+        <div className="shrink-0 px-5 pt-4 pb-3 border-b border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm font-black text-white">
             <span className="w-6 h-6 rounded-full bg-sky-500/18 border border-sky-400/35 flex items-center justify-center">
               <QqLogoIcon className="w-3.5 h-3.5 text-sky-400" />
@@ -54,14 +57,14 @@ export const GroupQrModal: React.FC<GroupQrModalProps> = ({ open, onClose }) => 
             type="button"
             onClick={onClose}
             aria-label="关闭弹窗"
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-white/8 hover:bg-white/15 text-zinc-300 hover:text-white flex items-center justify-center transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-5 flex flex-col items-center space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 flex flex-col items-center space-y-4">
           <div className="w-full max-w-[280px] rounded-2xl overflow-hidden border border-white/12 bg-[#1c1d21] shadow-lg">
             <img
               src="/qq-group-qr.jpg"
@@ -101,6 +104,7 @@ export const GroupQrModal: React.FC<GroupQrModalProps> = ({ open, onClose }) => 
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
