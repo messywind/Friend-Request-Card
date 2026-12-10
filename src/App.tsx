@@ -25,6 +25,7 @@ import {
 import { ContactInfo, FriendCardState } from './types/card';
 import { createInitialState, THEME_METAS } from './data/presets';
 import { validateCardState } from './utils/validation';
+import { trackCardExport } from './utils/analytics';
 import { EditorPanel } from './components/EditorPanel';
 import { CardCanvas } from './components/CardCanvas';
 import { BrandLogo } from './components/BrandLogo';
@@ -446,6 +447,7 @@ export const App: React.FC = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      trackCardExport(exportFormat);
     } catch (err) {
       console.error('Export failed:', err);
       alert('导出图片时出现异常，请重试或更换上传的图片格式');

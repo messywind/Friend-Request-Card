@@ -54,6 +54,7 @@ docker compose ps
 | `CONTAINER_NAME` | `friend-request-card` | 运行的容器名称 |
 | `TZ` | `Asia/Shanghai` | 前端容器时区 |
 | `VITE_SITE_URL` | 留空 | 构建时指定卡片底部「做同款」二维码的网址，默认使用当前站点地址 |
+| `VITE_GA_MEASUREMENT_ID` | 留空 | 构建时启用 Google Analytics 4，填入 Web 数据流的 `G-` 开头衡量 ID |
 
 ### 4. 反向代理与健康检查
 
@@ -87,6 +88,14 @@ git pull && docker compose up -d --build
 # 停止并移除容器
 docker compose down
 ```
+
+## Google Analytics 4
+
+1. 在 GA4 的「管理 → 数据流」中创建或选择 Web 数据流，复制衡量 ID，并关闭该数据流的「增强型衡量」，使用本项目内置的页面浏览和导出事件。
+2. Docker Compose 部署时，将 `VITE_GA_MEASUREMENT_ID` 填入 `.env`，运行 `docker compose up -d --build`。Cloudflare Pages 部署时，在生产环境的构建变量中添加同名变量，然后重新部署。其他 Vite 部署可在 `npm run build` 前设置该变量。
+3. 打开生产站点并导出一张卡，在 GA4 的「实时」报告查看 `page_view` 和 `card_export`。如需在报表中按海报版和手机长图区分，在「自定义定义」中创建事件级维度，事件参数填 `export_format`，取值为 `poster` 或 `mobile`。
+
+统计仅在配置了衡量 ID 的生产构建中开启。应用的导出事件只发送图片版式，圈名、联系方式、表单内容和图片留在浏览器内。
 
 ## Bangumi 查询缓存
 

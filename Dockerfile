@@ -10,6 +10,8 @@ RUN npm ci
 # Optional public site URL embedded into the card's "做同款" QR code & footer
 ARG VITE_SITE_URL=""
 ENV VITE_SITE_URL=${VITE_SITE_URL}
+ARG VITE_GA_MEASUREMENT_ID=""
+ENV VITE_GA_MEASUREMENT_ID=${VITE_GA_MEASUREMENT_ID}
 
 # Copy source files and build production bundle
 COPY index.html tsconfig.json vite.config.ts ./
