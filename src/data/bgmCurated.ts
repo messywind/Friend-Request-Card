@@ -1,3 +1,4 @@
+import { withPreview } from '../utils/assetPreview';
 import { BgmAnimeAsset, BgmCharacterAsset, toProxiedBgmImage } from '../utils/bgmApi';
 
 interface RawCuratedAnime {
@@ -743,7 +744,7 @@ const RAW_CURATED_CHARACTERS: RawCuratedCharacter[] = [
   }
 ];
 
-export const CURATED_BGM_ANIME: BgmAnimeAsset[] = RAW_CURATED_ANIME.map((item) => ({
+export const CURATED_BGM_ANIME: BgmAnimeAsset[] = RAW_CURATED_ANIME.map((item) => withPreview({
   id: item.id,
   title: item.title,
   jpTitle: item.jpTitle,
@@ -752,7 +753,7 @@ export const CURATED_BGM_ANIME: BgmAnimeAsset[] = RAW_CURATED_ANIME.map((item) =
   image: toProxiedBgmImage(item.imagePath),
 }));
 
-export const CURATED_BGM_CHARACTERS: BgmCharacterAsset[] = RAW_CURATED_CHARACTERS.map((item) => ({
+export const CURATED_BGM_CHARACTERS: BgmCharacterAsset[] = RAW_CURATED_CHARACTERS.map((item) => withPreview({
   id: item.id,
   name: item.name,
   jpName: item.jpName,

@@ -1,68 +1,37 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { Readable } from 'node:stream';
+import { proxyRequest, type Route } from './proxy/handler';
 
-const assetProxy = {
-  '/api/bgm': {
-    target: 'https://api.bgm.tv',
-    changeOrigin: true,
-    rewrite: (path: string) => path.replace(/^\/api\/bgm/, ''),
-    headers: {
-      'User-Agent': 'Hoshimusubi/1.2 (Friend-Request-Card)',
-    },
-  },
-  '/img/bgm': {
-    target: 'https://lain.bgm.tv',
-    changeOrigin: true,
-    rewrite: (path: string) => path.replace(/^\/img\/bgm/, ''),
-    headers: {
-      Referer: '',
-    },
-  },
-  '/api/itunes': {
-    target: 'https://itunes.apple.com',
-    changeOrigin: true,
-    rewrite: (path: string) => path.replace(/^\/api\/itunes/, ''),
-    headers: {
-      'User-Agent': 'Hoshimusubi/1.2 (Friend-Request-Card)',
-    },
-  },
-  '/img/itunes': {
-    target: 'https://is1-ssl.mzstatic.com',
-    changeOrigin: true,
-    rewrite: (path: string) => path.replace(/^\/img\/itunes/, ''),
-    headers: {
-      Referer: '',
-    },
-  },
-  '/api/steam': {
-    target: 'https://store.steampowered.com',
-    changeOrigin: true,
-    rewrite: (path: string) => path.replace(/^\/api\/steam/, ''),
-    headers: {
-      'User-Agent': 'Hoshimusubi/1.2 (Friend-Request-Card)',
-    },
-  },
-  '/img/steam': {
-    target: 'https://shared.fastly.steamstatic.com',
-    changeOrigin: true,
-    rewrite: (path: string) => path.replace(/^\/img\/steam/, ''),
-    headers: {
-      Referer: '',
-    },
-  },
+const middleware: Connect.NextHandleFunction = async (req, res, next) => {
+  const match = /^\/(api|img)\/(bgm|itunes|steam)\/([^?]*)/.exec(req.url ?? '');
+  if (!match) return next();
+  try {
+    const url = new URL(req.url!, 'http://localhost');
+    const method = req.method ?? 'GET';
+    const init: RequestInit & { duplex?: 'half' } = { method };
+    if (method === 'POST') {
+      init.body = Readable.toWeb(req) as ReadableStream<Uint8Array>;
+      init.duplex = 'half';
+    }
+    const response = await proxyRequest(`${match[1]}/${match[2]}` as Route, {
+      request: new Request(url, init), params: { path: match[3] }, waitUntil: () => {},
+    });
+    res.writeHead(response.status, Object.fromEntries(response.headers));
+    if (response.body) Readable.from(response.body).on('error', () => res.destroy()).pipe(res);
+    else res.end();
+  } catch (error) { next(error); }
+};
+
+const proxy: Plugin = {
+  name: 'asset-proxy',
+  configureServer(server) { server.middlewares.use(middleware); },
+  configurePreviewServer(server) { server.middlewares.use(middleware); },
 };
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  server: {
-    host: true,
-    port: 5173,
-    proxy: assetProxy,
-  },
-  preview: {
-    host: true,
-    port: 4173,
-    proxy: assetProxy,
-  },
+  plugins: [react(), tailwindcss(), proxy],
+  server: { host: true, port: 5173 },
+  preview: { host: true, port: 4173 },
 });

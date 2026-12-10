@@ -1,3 +1,4 @@
+import { libraryResults, thumbnailProps } from '../utils/assetPreview';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -49,6 +50,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
   onSelectSingle,
   onSelectMultiple,
 }) => {
+  const [composing, setComposing] = useState(false);
   const [query, setQuery] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
   const [musicCountry, setMusicCountry] = useState<'jp' | 'cn'>('jp');
@@ -61,12 +63,14 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
 
   const [staged, setStaged] = useState<Map<string, SelectedBgmAsset>>(new Map());
   const abortRef = useRef<AbortController | null>(null);
+  const searchTimer = useRef<number | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const existingSet = useMemo(() => new Set(existingImages), [existingImages]);
 
   useEffect(() => {
     if (!open) return;
+    setComposing(false);
     setQuery('');
     setSubmittedQuery('');
     setMusicResults([]);
@@ -87,6 +91,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
   }, [open, onClose]);
 
   const runSearch = async (kw: string) => {
+    clearTimeout(searchTimer.current);
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -128,16 +133,19 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
         err instanceof Error ? err.message : '检索失败，请检查网络或稍后重试'
       );
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   };
 
   useEffect(() => {
     if (!open) return;
+    setSubmittedQuery('');
+    setLoading(false);
+    setErrorMsg(null);
+    if (composing) return;
     const trimmed = query.trim();
     if (!trimmed) {
       abortRef.current?.abort();
-      setSubmittedQuery('');
       setMusicResults([]);
       setGameResults([]);
       setErrorMsg(null);
@@ -145,12 +153,16 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
       return;
     }
 
-    const timer = setTimeout(() => {
+    const warm = mode === 'music' ? searchItunesMusic.has(trimmed, { country: musicCountry, limit: 24 })
+      : gameSource === 'steam' ? searchSteamGames.has(trimmed)
+      : gameSource === 'bgm-game' ? searchBgmGames.has(trimmed, { limit: 24, offset: 0 })
+      : searchItunesMobileGames.has(trimmed, { limit: 24 });
+    const timer = searchTimer.current = window.setTimeout(() => {
       void runSearch(trimmed);
-    }, 420);
-    return () => clearTimeout(timer);
+    }, warm ? 0 : 260);
+    return () => { clearTimeout(timer); abortRef.current?.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, mode, musicCountry, gameSource, open]);
+  }, [composing, query, mode, musicCountry, gameSource, open]);
 
   if (!open) return null;
 
@@ -178,9 +190,9 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
     onClose();
   };
 
-  const showingCurated = !submittedQuery && !loading;
-  const displayedMusic = showingCurated ? CURATED_MUSIC_ASSETS : musicResults;
-  const displayedGames = showingCurated ? CURATED_GAME_ASSETS : gameResults;
+  const showingCurated = !query.trim();
+  const displayedMusic = libraryResults(CURATED_MUSIC_ASSETS, submittedQuery && submittedQuery === query.trim() ? musicResults : [], query, a => [a.title, a.subtitle]);
+  const displayedGames = libraryResults(CURATED_GAME_ASSETS, submittedQuery && submittedQuery === query.trim() ? gameResults : [], query, a => [a.title, a.subtitle]);
 
   const modalTitle =
     title ||
@@ -239,7 +251,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (query.trim()) void runSearch(query.trim());
+              if (!composing && query.trim()) void runSearch(query.trim());
             }}
             className="relative flex items-center gap-2"
           >
@@ -249,6 +261,8 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                 ref={inputRef}
                 type="text"
                 value={query}
+                onCompositionStart={() => setComposing(true)}
+                onCompositionEnd={e => { setComposing(false); setQuery(e.currentTarget.value); }}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={placeholderText}
                 className="w-full rounded-xl bg-[#181c28] border border-white/12 pl-9 pr-8 py-2.5 text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-400 transition"
@@ -347,12 +361,13 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
             </div>
           )}
 
-          {loading ? (
+          {loading && (
             <div className="py-16 flex flex-col items-center justify-center gap-2.5 text-zinc-400">
               <Loader2 className="w-6 h-6 animate-spin text-amber-400" />
               <span className="text-xs">正在检索高清封面素材...</span>
             </div>
-          ) : errorMsg ? (
+          )}
+          {errorMsg && (
             <div className="py-12 text-center space-y-2">
               <p className="text-xs text-rose-300">{errorMsg}</p>
               <button
@@ -363,7 +378,8 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                 重试
               </button>
             </div>
-          ) : mode === 'music' ? (
+          )}
+          {mode === 'music' ? (
             displayedMusic.length === 0 ? (
               <div className="py-14 text-center text-xs text-zinc-400">
                 未找到「{submittedQuery}」相关专辑，建议切换 JP / CN 曲库或尝试日文/英文名
@@ -394,7 +410,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                     >
                       <div className="relative aspect-square w-full bg-black/50 overflow-hidden">
                         <img
-                          src={item.image}
+                          {...thumbnailProps(item)}
                           alt={item.title}
                           loading="lazy"
                           className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
@@ -460,7 +476,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                       }`}
                     >
                       <img
-                        src={item.image}
+                        {...thumbnailProps(item)}
                         alt={item.title}
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-105 transition duration-300"

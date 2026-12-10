@@ -1,3 +1,5 @@
+import { withPreview } from './assetPreview';
+import { cachedSearch } from './searchCache';
 /**
  * Unified online asset search APIs for:
  *   - 「我听」 Music: Apple iTunes Search API (/api/itunes/* + /img/itunes/*)
@@ -16,6 +18,7 @@ export interface MusicAsset {
   title: string; // Artist or Album title
   subtitle: string; // Album name or artist info
   year?: string;
+  previewImage: string;
   image: string; // /img/itunes/.../600x600bb.jpg
 }
 
@@ -28,6 +31,7 @@ export interface GameAsset {
   source: GameSource;
   year?: string;
   score?: number;
+  previewImage: string;
   image: string; // Same-origin proxied image URL
 }
 
@@ -71,7 +75,7 @@ interface ItunesResultRaw {
  * Search music via Apple iTunes Search API (free, no API key).
  * Searches albums first for crisp 600x600 discography art; falls back to songs if sparse.
  */
-export async function searchItunesMusic(
+async function searchItunesMusicRaw(
   keyword: string,
   options?: { country?: 'jp' | 'cn'; limit?: number; signal?: AbortSignal }
 ): Promise<MusicAsset[]> {
@@ -100,11 +104,8 @@ export async function searchItunesMusic(
     return json.results || [];
   };
 
-  let rawList = await fetchEntity('album');
-  if (rawList.length < 4) {
-    const songs = await fetchEntity('song');
-    rawList = [...rawList, ...songs];
-  }
+  const [albums, songs] = await Promise.all([fetchEntity('album'), fetchEntity('song')]);
+  const rawList = [...albums, ...songs];
 
   const seenImg = new Set<string>();
   const items: MusicAsset[] = [];
@@ -118,16 +119,16 @@ export async function searchItunesMusic(
     const album = (row.collectionName || row.trackName || '').trim();
     const id = row.collectionId || row.trackId || items.length + 1;
 
-    items.push({
+    items.push(withPreview({
       id,
       title: album || artist || `#${id}`,
       subtitle: artist && album && artist !== album ? artist : row.primaryGenreName || '',
       year: (row.releaseDate || '').slice(0, 4),
       image,
-    });
+    }));
   }
 
-  return items;
+  return items.slice(0, limit);
 }
 
 interface BgmSubjectRaw {
@@ -149,7 +150,7 @@ interface BgmSubjectRaw {
  * Search games on Bangumi (Subject Type 4 = Game).
  * Covers ACG gacha games, JRPGs, Galgames, Nintendo/Console & classic PC games in Chinese.
  */
-export async function searchBgmGames(
+async function searchBgmGamesRaw(
   keyword: string,
   options?: { limit?: number; offset?: number; signal?: AbortSignal }
 ): Promise<{ items: GameAsset[]; total: number }> {
@@ -191,7 +192,7 @@ export async function searchBgmGames(
 
     const jpTitle = (subj.name || '').trim();
     const cnTitle = (subj.name_cn || '').trim();
-    items.push({
+    items.push(withPreview({
       id: subj.id,
       title: cnTitle || jpTitle || `#${subj.id}`,
       subtitle: cnTitle && jpTitle && cnTitle !== jpTitle ? jpTitle : 'Bangumi 游戏',
@@ -199,7 +200,7 @@ export async function searchBgmGames(
       year: (subj.date || '').slice(0, 4),
       score: subj.rating?.score ? Number(subj.rating.score.toFixed(1)) : 0,
       image,
-    });
+    }));
   }
 
   return {
@@ -211,7 +212,7 @@ export async function searchBgmGames(
 /**
  * Search official 512x512 square mobile game app icons via iTunes App Store Search API.
  */
-export async function searchItunesMobileGames(
+async function searchItunesMobileGamesRaw(
   keyword: string,
   options?: { limit?: number; signal?: AbortSignal }
 ): Promise<GameAsset[]> {
@@ -252,14 +253,14 @@ export async function searchItunesMobileGames(
     const cleanTitle =
       rawName.length > 16 ? rawName.split(/[-—–|:：]/)[0].trim() || rawName : rawName;
 
-    items.push({
+    items.push(withPreview({
       id,
       title: cleanTitle || `#${id}`,
       subtitle: row.primaryGenreName || row.sellerName || '手游图标',
       source: 'itunes-game',
       year: (row.releaseDate || '').slice(0, 4),
       image,
-    });
+    }));
   }
 
   return items;
@@ -274,7 +275,7 @@ interface SteamSearchItemRaw {
 /**
  * Search PC / Steam games in Simplified Chinese via Steam Store Search API (no key).
  */
-export async function searchSteamGames(
+async function searchSteamGamesRaw(
   keyword: string,
   options?: { signal?: AbortSignal }
 ): Promise<GameAsset[]> {
@@ -301,14 +302,22 @@ export async function searchSteamGames(
 
   for (const row of json.items || []) {
     if (!row.id) continue;
-    items.push({
+    items.push(withPreview({
       id: row.id,
       title: (row.name || `#${row.id}`).trim(),
       subtitle: `Steam · AppID ${row.id}`,
       source: 'steam',
       image: toProxiedSteamImage(row.id),
-    });
+    }));
   }
 
   return items;
 }
+
+export const searchItunesMusic = cachedSearch('searchItunesMusic', searchItunesMusicRaw);
+
+export const searchBgmGames = cachedSearch('searchBgmGames', searchBgmGamesRaw);
+
+export const searchItunesMobileGames = cachedSearch('searchItunesMobileGames', searchItunesMobileGamesRaw);
+
+export const searchSteamGames = cachedSearch('searchSteamGames', searchSteamGamesRaw);

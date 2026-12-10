@@ -1,3 +1,5 @@
+import { newImageId } from '../utils/storage';
+import { uploadImages, reportUploadError } from '../utils/imageCompress';
 import React, { useRef, useState } from 'react';
 import {
   ArrowDown,
@@ -23,7 +25,7 @@ import { MediaAssetLibraryModal } from './MediaAssetLibraryModal';
 interface ModuleEditorProps {
   modules: Record<ModuleKey, InterestModule>;
   moduleOrder: ModuleKey[];
-  onChangeModules: (next: Record<ModuleKey, InterestModule>) => void;
+  onChangeModules: React.Dispatch<React.SetStateAction<Record<ModuleKey, InterestModule>>>;
   onChangeOrder: (next: ModuleKey[]) => void;
   hasError?: boolean;
 }
@@ -111,45 +113,16 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
     const fileList = Array.from(files);
     e.target.value = '';
 
-    const loaded = await Promise.all(
-      fileList.map(
-        (file) =>
-          new Promise<MediaCardItem | null>((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => {
-              if (typeof reader.result !== 'string') {
-                resolve(null);
-                return;
-              }
-              const cleanName =
-                file.name.replace(/\.[^.]+$/, '').slice(0, 18) || '新卡片';
-              resolve({
-                id: `${activeTab}-${Date.now()}-${Math.random()
-                  .toString(36)
-                  .slice(2, 6)}`,
-                title: cleanName,
-                image: reader.result,
-                enabled: true,
-                fit: 'cover',
-              });
-            };
-            reader.onerror = () => resolve(null);
-            reader.readAsDataURL(file);
-          })
-      )
-    );
-
-    const validNewItems = loaded.filter((x): x is MediaCardItem => x !== null);
-    if (validNewItems.length > 0) {
-      onChangeModules({
-        ...modules,
-        [activeTab]: {
-          ...modules[activeTab],
-          enabled: true,
-          items: [...modules[activeTab].items, ...validNewItems],
-        },
-      });
-    }
+    try {
+      const images = await uploadImages(fileList, 'card');
+      const items: MediaCardItem[] = images.map(({ image }, i) => ({
+        id: newImageId(), title: fileList[i].name.replace(/\.[^.]+$/, '').slice(0, 18) || '新卡片',
+        image, enabled: true, fit: 'cover',
+      }));
+      onChangeModules(prev => ({ ...prev, [activeTab]: {
+        ...prev[activeTab], enabled: true, items: [...prev[activeTab].items, ...items],
+      } }));
+    } catch (error) { reportUploadError(error); }
   };
 
   // Trigger in-place image replacement for an existing card item
@@ -158,20 +131,19 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
     replaceInputRef.current?.click();
   };
 
-  const handleReplaceImageFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleReplaceImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     const targetId = replacingItemId;
     e.target.value = '';
     if (!file || !targetId) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        updateItem(targetId, { image: reader.result });
-      }
+    try {
+      const [{ image }] = await uploadImages([file], 'card');
+      onChangeModules(prev => ({ ...prev, [activeTab]: {
+        ...prev[activeTab], items: prev[activeTab].items.map(it => it.id === targetId ? { ...it, image } : it),
+      } }));
       setReplacingItemId(null);
-    };
-    reader.readAsDataURL(file);
+    } catch (error) { reportUploadError(error); }
   };
 
   const clearCurrentModule = () => {

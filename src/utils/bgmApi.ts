@@ -1,3 +1,5 @@
+import { withPreview } from './assetPreview';
+import { cachedSearch } from './searchCache';
 /**
  * Bangumi (bgm.tv) Asset Library API client routed through our same-origin reverse proxy:
  *   - /api/bgm/*  -> https://api.bgm.tv/*
@@ -13,6 +15,7 @@ export interface BgmAnimeAsset {
   jpTitle: string;
   year: string;
   score: number;
+  previewImage: string;
   image: string; // Proxied same-origin URL: /img/bgm/...
 }
 
@@ -22,6 +25,7 @@ export interface BgmCharacterAsset {
   jpName: string;
   workTitle: string;
   relation?: string; // e.g., 主角 / 配角
+  previewImage: string;
   image: string; // Proxied same-origin URL: /img/bgm/...
 }
 
@@ -71,7 +75,7 @@ export function toProxiedBgmImage(urlOrPath?: string): string {
   if (hostMatch) {
     path = hostMatch[1];
   } else if (/^https?:\/\//i.test(path)) {
-    return path;
+    return '';
   }
 
   path = path.replace(/^\/+/, '').split('?')[0];
@@ -101,10 +105,10 @@ function extractChineseName(raw: BgmCharacterRaw): string {
   return (raw.name || '').trim();
 }
 
-export async function searchBgmAnime(
+async function searchBgmAnimeRaw(
   keyword: string,
   options?: { limit?: number; offset?: number; signal?: AbortSignal }
-): Promise<{ items: BgmAnimeAsset[]; total: number }> {
+): Promise<{ items: BgmAnimeAsset[]; total: number; nextOffset: number }> {
   const limit = options?.limit ?? 24;
   const offset = options?.offset ?? 0;
   const trimmed = keyword.trim();
@@ -140,32 +144,33 @@ export async function searchBgmAnime(
     if (!image) continue;
     const jpTitle = (subj.name || '').trim();
     const cnTitle = (subj.name_cn || '').trim();
-    items.push({
+    items.push(withPreview({
       id: subj.id,
       title: cnTitle || jpTitle || `#${subj.id}`,
       jpTitle,
       year: (subj.date || '').slice(0, 4),
       score: subj.rating?.score ? Number(subj.rating.score.toFixed(1)) : 0,
       image,
-    });
+    }));
   }
 
   return {
     items,
+    nextOffset: json.data?.length ? offset + json.data.length : 0,
     total: typeof json.total === 'number' ? json.total : items.length,
   };
 }
 
-export async function searchBgmCharacters(
+async function searchBgmCharactersRaw(
   keyword: string,
   options?: { limit?: number; offset?: number; signal?: AbortSignal }
-): Promise<{ items: BgmCharacterAsset[]; total: number }> {
+): Promise<{ items: BgmCharacterAsset[]; total: number; nextOffset: number }> {
   const limit = options?.limit ?? 24;
   const offset = options?.offset ?? 0;
   const trimmed = keyword.trim();
 
   if (!trimmed) {
-    return { items: [], total: 0 };
+    return { items: [], total: 0, nextOffset: 0 };
   }
 
   const res = await fetch(
@@ -195,17 +200,18 @@ export async function searchBgmCharacters(
     if (!image) continue;
     const jpName = (ch.name || '').trim();
     const cnName = extractChineseName(ch);
-    items.push({
+    items.push(withPreview({
       id: ch.id,
       name: cnName || jpName || `#${ch.id}`,
       jpName,
       workTitle: '',
       image,
-    });
+    }));
   }
 
   return {
     items,
+    nextOffset: json.data?.length ? offset + json.data.length : 0,
     total: typeof json.total === 'number' ? json.total : items.length,
   };
 }
@@ -216,7 +222,7 @@ const RELATION_WEIGHT: Record<string, number> = {
   客串: 2,
 };
 
-export async function fetchBgmSubjectCharacters(
+async function fetchBgmSubjectCharactersRaw(
   subjectId: number,
   workTitle: string,
   signal?: AbortSignal
@@ -245,14 +251,14 @@ export async function fetchBgmSubjectCharacters(
     seen.add(ch.id);
 
     const jpName = (ch.name || '').trim();
-    items.push({
+    items.push(withPreview({
       id: ch.id,
       name: jpName || `#${ch.id}`,
       jpName,
       workTitle,
       relation: ch.relation || '',
       image,
-    });
+    }));
   }
 
   items.sort((a, b) => {
@@ -262,4 +268,15 @@ export async function fetchBgmSubjectCharacters(
   });
 
   return items;
+}
+
+export const searchBgmAnime = cachedSearch('searchBgmAnime', searchBgmAnimeRaw);
+
+export const searchBgmCharacters = cachedSearch('searchBgmCharacters', searchBgmCharactersRaw);
+
+const castSearch = cachedSearch('cast', (id: string, options?: { workTitle: string; signal?: AbortSignal }) =>
+  fetchBgmSubjectCharactersRaw(Number(id), options?.workTitle ?? '', options?.signal));
+
+export function fetchBgmSubjectCharacters(id: number, workTitle: string, signal?: AbortSignal) {
+  return castSearch(String(id), { workTitle, signal });
 }

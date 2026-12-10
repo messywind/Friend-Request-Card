@@ -1,3 +1,4 @@
+import { libraryResults, thumbnailProps } from '../utils/assetPreview';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -48,6 +49,7 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
   onSelectSingle,
   onSelectMultiple,
 }) => {
+  const [composing, setComposing] = useState(false);
   const [query, setQuery] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
   const [charTab, setCharTab] = useState<CharacterTab>('direct');
@@ -70,13 +72,22 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
   // Multi-selection staging map keyed by image URL
   const [staged, setStaged] = useState<Map<string, SelectedBgmAsset>>(new Map());
   const abortRef = useRef<AbortController | null>(null);
+  const castAbortRef = useRef<AbortController | null>(null);
+  const searchTimer = useRef<number | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const existingSet = useMemo(() => new Set(existingImages), [existingImages]);
 
+  const leaveCast = () => {
+    castAbortRef.current?.abort();
+    setLoadingSubjectChars(false);
+    setSelectedAnimeForChars(null);
+  };
+
   // Reset modal internal state when opened or mode changes
   useEffect(() => {
     if (!open) return;
+    setComposing(false);
     setQuery('');
     setSubmittedQuery('');
     setCharTab('direct');
@@ -85,11 +96,11 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
     setTotal(0);
     setOffset(0);
     setErrorMsg(null);
-    setSelectedAnimeForChars(null);
+    leaveCast();
     setSubjectChars([]);
     setStaged(new Map());
     const timer = setTimeout(() => inputRef.current?.focus(), 80);
-    return () => clearTimeout(timer);
+    return () => { clearTimeout(timer); abortRef.current?.abort(); castAbortRef.current?.abort(); };
   }, [open, mode]);
 
   // ESC to close
@@ -108,28 +119,33 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
   // Debounced search when user types
   useEffect(() => {
     if (!open) return;
+    setSubmittedQuery('');
+    setLoading(false);
+    setErrorMsg(null);
+    if (composing) return;
     const trimmed = query.trim();
     if (!trimmed) {
       abortRef.current?.abort();
-      setSubmittedQuery('');
       setAnimeResults([]);
       setCharResults([]);
       setTotal(0);
       setOffset(0);
       setErrorMsg(null);
-      setLoading(false);
       return;
     }
 
-    const timer = setTimeout(() => {
+    setLoadingMore(false);
+    const warm = (isAnimeSearchContext ? searchBgmAnime : searchBgmCharacters).has(trimmed, { limit: 24, offset: 0 });
+    const timer = searchTimer.current = window.setTimeout(() => {
       void runSearch(trimmed, 0, false);
-    }, 420);
+    }, warm ? 0 : 260);
 
-    return () => clearTimeout(timer);
+    return () => { clearTimeout(timer); abortRef.current?.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, charTab, mode, open]);
+  }, [composing, query, charTab, mode, open]);
 
   const runSearch = async (kw: string, nextOffset: number, append: boolean) => {
+    clearTimeout(searchTimer.current);
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -150,7 +166,7 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
         });
         setSubmittedQuery(kw);
         setTotal(res.total);
-        setOffset(nextOffset + res.items.length);
+        setOffset(res.nextOffset);
         setAnimeResults((prev) =>
           append ? [...prev, ...res.items] : res.items
         );
@@ -162,7 +178,7 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
         });
         setSubmittedQuery(kw);
         setTotal(res.total);
-        setOffset(nextOffset + res.items.length);
+        setOffset(res.nextOffset);
         setCharResults((prev) =>
           append ? [...prev, ...res.items] : res.items
         );
@@ -173,25 +189,32 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
         err instanceof Error ? err.message : '素材库检索失败，请稍后重试'
       );
     } finally {
-      setLoading(false);
-      setLoadingMore(false);
+      if (!controller.signal.aborted) {
+        setLoading(false);
+        setLoadingMore(false);
+      }
     }
   };
 
   const handleOpenAnimeCast = async (anime: BgmAnimeAsset) => {
+    castAbortRef.current?.abort();
+    const controller = new AbortController();
+    castAbortRef.current = controller;
     setSelectedAnimeForChars(anime);
     setSubjectChars([]);
     setLoadingSubjectChars(true);
     setErrorMsg(null);
     try {
-      const chars = await fetchBgmSubjectCharacters(anime.id, anime.title);
+      const chars = await fetchBgmSubjectCharacters(anime.id, anime.title, controller.signal);
+      if (controller.signal.aborted) return;
       setSubjectChars(chars);
     } catch (err) {
+      if (controller.signal.aborted) return;
       setErrorMsg(
         err instanceof Error ? err.message : '获取番剧角色失败，请稍后重试'
       );
     } finally {
-      setLoadingSubjectChars(false);
+      if (!controller.signal.aborted) setLoadingSubjectChars(false);
     }
   };
 
@@ -222,14 +245,13 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
 
   if (!open) return null;
 
-  const displayedAnime = submittedQuery ? animeResults : CURATED_BGM_ANIME;
-  const displayedChars = submittedQuery ? charResults : CURATED_BGM_CHARACTERS;
+  const displayedAnime = libraryResults(CURATED_BGM_ANIME, submittedQuery === query.trim() && submittedQuery ? animeResults : [], query, a => [a.title, a.jpTitle]);
+  const displayedChars = libraryResults(CURATED_BGM_CHARACTERS, submittedQuery === query.trim() && submittedQuery ? charResults : [], query, a => [a.name, a.jpName, a.workTitle]);
   const canLoadMore =
-    Boolean(submittedQuery) &&
+    Boolean(submittedQuery) && submittedQuery === query.trim() &&
     !loading &&
     !loadingMore &&
-    ((isAnimeSearchContext && animeResults.length < total) ||
-      (!isAnimeSearchContext && charResults.length < total));
+    offset > 0 && offset < total;
 
   const modalHeading =
     title ||
@@ -282,7 +304,7 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
                 type="button"
                 onClick={() => {
                   setCharTab('direct');
-                  setSelectedAnimeForChars(null);
+                  leaveCast();
                   setQuery('');
                   setSubmittedQuery('');
                 }}
@@ -299,7 +321,7 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
                 type="button"
                 onClick={() => {
                   setCharTab('byAnime');
-                  setSelectedAnimeForChars(null);
+                  leaveCast();
                   setQuery('');
                   setSubmittedQuery('');
                 }}
@@ -319,7 +341,7 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (query.trim()) void runSearch(query.trim(), 0, false);
+                if (!composing && query.trim()) void runSearch(query.trim(), 0, false);
               }}
               className="flex items-center gap-2"
             >
@@ -329,7 +351,9 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
                   ref={inputRef}
                   type="text"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onCompositionStart={() => setComposing(true)}
+                onCompositionEnd={e => { setComposing(false); setQuery(e.currentTarget.value); }}
+                onChange={(e) => setQuery(e.target.value)}
                   placeholder={
                     isAnimeSearchContext
                       ? '输入番剧中文/日文名搜索 Bangumi 全库（如：MyGO、孤独摇滚、芙莉莲、EVA）...'
@@ -369,7 +393,7 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedAnimeForChars(null);
+                    leaveCast();
                     setSubjectChars([]);
                     setErrorMsg(null);
                   }}
@@ -429,7 +453,7 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
           )}
 
           {/* VIEW 1: Anime Grid (for Watch mode OR Character->byAnime step 1) */}
-          {!loading && isAnimeSearchContext && !selectedAnimeForChars && (
+          {isAnimeSearchContext && !selectedAnimeForChars && (
             <>
               {displayedAnime.length === 0 ? (
                 <div className="py-14 text-center text-xs text-zinc-500">
@@ -468,7 +492,7 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
                       >
                         <div className="relative w-full aspect-[3/4] rounded-lg overflow-hidden bg-black/40">
                           <img
-                            src={anime.image}
+                            {...thumbnailProps(anime)}
                             alt={anime.title}
                             loading="lazy"
                             className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
@@ -516,8 +540,7 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
           )}
 
           {/* VIEW 2: Character Grid (Direct search/curated OR Subject Cast drilldown) */}
-          {!loading &&
-            !loadingSubjectChars &&
+          {!loadingSubjectChars &&
             mode === 'character' &&
             (charTab === 'direct' || Boolean(selectedAnimeForChars)) && (
               <>
@@ -556,7 +579,7 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
                           >
                             <div className="relative w-full aspect-square rounded-lg overflow-hidden bg-black/40">
                               <img
-                                src={ch.image}
+                                {...thumbnailProps(ch)}
                                 alt={ch.name}
                                 loading="lazy"
                                 className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-300"

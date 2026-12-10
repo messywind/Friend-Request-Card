@@ -1,10 +1,11 @@
+import { withPreview } from '../utils/assetPreview';
 import { GameAsset, MusicAsset } from '../utils/mediaSearchApi';
 
 /**
  * Curated ACG Bands / Vocalists / Popular Artists for 「我听」
  * All artwork paths route through our same-origin `/img/itunes/*` proxy (600x600px).
  */
-export const CURATED_MUSIC_ASSETS: MusicAsset[] = [
+const MUSIC_ASSETS: Omit<MusicAsset, 'previewImage'>[] = [
   {
     id: 6841285882,
     title: 'MyGO!!!!!',
@@ -123,7 +124,7 @@ export const CURATED_MUSIC_ASSETS: MusicAsset[] = [
  * Curated ACG Mobile Games & Popular PC/Console Games for 「我玩」
  * Routes through `/img/itunes/*` (512x512 official app icons) and `/img/steam/*`.
  */
-export const CURATED_GAME_ASSETS: GameAsset[] = [
+const GAME_ASSETS: Omit<GameAsset, 'previewImage'>[] = [
   {
     id: 1467190251,
     title: '原神',
@@ -273,3 +274,7 @@ export const CURATED_GAME_ASSETS: GameAsset[] = [
     image: '/img/steam/store_item_assets/steam/apps/1091500/header.jpg',
   },
 ];
+
+export const CURATED_MUSIC_ASSETS = MUSIC_ASSETS.map(withPreview);
+
+export const CURATED_GAME_ASSETS = GAME_ASSETS.map(withPreview);

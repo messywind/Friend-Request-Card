@@ -13,6 +13,7 @@ ENV VITE_SITE_URL=${VITE_SITE_URL}
 
 # Copy source files and build production bundle
 COPY index.html tsconfig.json vite.config.ts ./
+COPY proxy ./proxy
 COPY public ./public
 COPY src ./src
 RUN npm run build

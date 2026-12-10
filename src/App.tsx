@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { domToPng } from 'modern-screenshot';
+import { loadCard, saveCard, importLegacyImages, releaseRemovedImages } from './utils/storage';
+import { flushSync } from 'react-dom';
 import {
   AlertCircle,
   CheckCircle2,
@@ -113,19 +114,58 @@ function migrateLoadedState(raw: unknown): FriendCardState | null {
   return parsed;
 }
 
-export const App: React.FC = () => {
-  const [state, setState] = useState<FriendCardState>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const migrated = migrateLoadedState(JSON.parse(saved));
-        if (migrated) return migrated;
+async function openDraft() {
+  let legacy: FriendCardState | null = null;
+
+  try {
+    const saved = await loadCard();
+    if (saved) return { state: saved, warning: '', canSave: true };
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      legacy = migrateLoadedState(JSON.parse(raw));
+      if (!legacy) throw new Error('旧草稿格式异常');
+      const migrated = await importLegacyImages(legacy);
+      await saveCard(migrated);
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (error) {
+        console.warn('保留旧草稿备份', error);
       }
-    } catch {
-      // ignore corrupted storage
+      return { state: migrated, warning: '', canSave: true };
     }
-    return createInitialState();
-  });
+    return { state: createInitialState(), warning: '', canSave: true };
+  } catch (error) {
+    console.warn('读取草稿失败', error);
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw && !legacy) legacy = migrateLoadedState(JSON.parse(raw));
+    } catch (legacyError) {
+      console.warn('读取旧草稿失败', legacyError);
+    }
+    return { state: legacy ?? createInitialState(), canSave: false, warning: '草稿存储异常，当前编辑可能无法保存。请在离开前导出图片。' };
+  }
+}
+
+let initialDraft: ReturnType<typeof openDraft> | undefined;
+
+export const App: React.FC = () => {
+  const [state, setState] = useState(createInitialState);
+  const [ready, setReady] = useState(false);
+  const [canSave, setCanSave] = useState(false);
+  const [warning, setWarning] = useState('');
+  const previous = useRef(state);
+  useEffect(() => {
+    let active = true;
+    (initialDraft ??= openDraft()).then(draft => {
+      if (!active) return;
+      previous.current = draft.state;
+      setState(draft.state);
+      setWarning(draft.warning);
+      setCanSave(draft.canSave);
+      setReady(true);
+    });
+    return () => { active = false; };
+  }, []);
 
   const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('edit');
   const [desktopView, setDesktopView] = useState<DesktopViewMode>('split');
@@ -153,16 +193,34 @@ export const App: React.FC = () => {
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
   const editorPaneRef = useRef<HTMLDivElement | null>(null);
   const previewPaneRef = useRef<HTMLDivElement | null>(null);
-  const posterExportRef = useRef<HTMLDivElement | null>(null);
-  const mobileExportRef = useRef<HTMLDivElement | null>(null);
+  const exportRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // ignore quota exceeded when huge base64 images uploaded
-    }
-  }, [state]);
+    if (!ready || previous.current === state) return;
+    releaseRemovedImages(previous.current, state);
+    previous.current = state;
+    if (!canSave) return;
+    const persist = () => {
+      clearTimeout(timer);
+      saveCard(state).then(() => setWarning('')).catch(error => {
+        console.warn('自动保存失败', error);
+        setWarning('本次编辑尚未保存，请检查浏览器存储空间，或在离开前导出图片。');
+      });
+    };
+    const timer = window.setTimeout(persist, 300);
+    const onHidden = () => { if (document.hidden) persist(); };
+    document.addEventListener('visibilitychange', onHidden);
+    window.addEventListener('pagehide', persist);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('pagehide', persist);
+    };
+  }, [state, ready, canSave]);
+
+  useEffect(() => () => {
+    if (exportedUrl) URL.revokeObjectURL(exportedUrl);
+  }, [exportedUrl]);
 
   useEffect(() => {
     try {
@@ -202,12 +260,12 @@ export const App: React.FC = () => {
   const allErrors = useMemo(() => validateCardState(state), [state]);
   const activeErrors = validationAttempted ? allErrors : [];
 
-  const updateState = (patch: Partial<FriendCardState>) => {
-    setState((prev) => ({ ...prev, ...patch }));
+  const updateState = (patch: Partial<FriendCardState> | ((prev: FriendCardState) => Partial<FriendCardState>)) => {
+    setState((prev) => ({ ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) }));
   };
 
   const handleSwitchExportFormat = (fmt: 'poster' | 'mobile') => {
-    if (fmt === exportFormat) return;
+    if (isExporting || fmt === exportFormat) return;
     setExportFormat(fmt);
     if (previewPaneRef.current && previewPaneRef.current.scrollTop > 40) {
       previewPaneRef.current.scrollTo({ top: 0, behavior: 'smooth' });
@@ -248,39 +306,24 @@ export const App: React.FC = () => {
       return;
     }
 
-    const targetNode =
-      exportFormat === 'poster' ? posterExportRef.current : mobileExportRef.current;
-    if (!targetNode) return;
-
-    setIsExporting(true);
+    if (isExporting) return;
+    flushSync(() => setIsExporting(true));
     try {
-      if (document.fonts?.ready) {
-        await document.fonts.ready;
-      }
-      const imgs = Array.from(targetNode.querySelectorAll('img'));
-      await Promise.all(
-        imgs.map((img) =>
-          img.complete
-            ? Promise.resolve()
-            : new Promise<void>((res) => {
-                img.onload = () => res();
-                img.onerror = () => res();
-              })
-        )
-      );
+      const targetNode = exportRef.current;
+      if (!targetNode) throw new Error('导出画布未就绪');
+      await document.fonts.ready;
+      await Promise.all(Array.from(targetNode.querySelectorAll('img'), img => img.decode()));
+      const { domToBlob } = await import('modern-screenshot');
+      const blob = await domToBlob(targetNode, { scale: exportFormat === 'mobile' ? 2.5 : 2 });
+      const objectUrl = URL.createObjectURL(blob);
 
-      const dataUrl = await domToPng(targetNode, {
-        scale: exportFormat === 'mobile' ? 2.5 : 2,
-        quality: 1,
-      });
-
-      setExportedUrl(dataUrl);
+      setExportedUrl(objectUrl);
 
       const safeName = (state.nickname.trim() || '扩列卡').replace(/[\\/:*?"<>|]/g, '_');
       const modeTag = exportFormat === 'mobile' ? '手机长图' : '海报版';
       const link = document.createElement('a');
       link.download = `星結帖_${safeName}_${modeTag}_${state.theme}.png`;
-      link.href = dataUrl;
+      link.href = objectUrl;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -295,12 +338,15 @@ export const App: React.FC = () => {
   const showLeftDesktop = desktopView === 'split' || desktopView === 'form';
   const showRightDesktop = desktopView === 'split' || desktopView === 'canvas';
 
+  if (!ready) return <main className="min-h-screen bg-[#090b10] p-6 text-zinc-200">正在读取扩列卡草稿…</main>;
+
   return (
     <div
       className={`min-h-screen xl:h-screen xl:overflow-hidden bg-[#090b10] text-zinc-100 flex flex-col ${
         isDraggingSplit ? 'select-none cursor-col-resize' : ''
       }`}
     >
+      {warning && <div role="status" className="bg-amber-950 p-2 text-center text-sm text-amber-100">{warning}</div>}
       {/* Top Sticky Command Bar */}
       <header className="sticky top-0 z-40 shrink-0 backdrop-blur-xl bg-[#0c0e15]/90 border-b border-white/10">
         <div className="max-w-[1720px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
@@ -689,23 +735,12 @@ export const App: React.FC = () => {
         </div>
       </main>
 
-      {/* Offscreen Dedicated High-DPI Export Targets */}
-      <div
-        aria-hidden="true"
-        className="fixed pointer-events-none -z-50"
-        style={{ left: '-3000px', top: '0px', width: '1000px' }}
-      >
-        <div style={{ width: '940px' }}>
-          <CardCanvas
-            state={state}
-            cardRef={posterExportRef}
-            renderMode="poster"
-          />
+      {isExporting && (
+        <div aria-hidden="true" className="fixed pointer-events-none -z-50"
+          style={{ left: '-3000px', top: 0, width: exportFormat === 'mobile' ? 420 : 940 }}>
+          <CardCanvas cardRef={exportRef} state={state} renderMode={exportFormat} />
         </div>
-        <div ref={mobileExportRef} style={{ width: '420px' }}>
-          <CardCanvas state={state} renderMode="mobile" />
-        </div>
-      </div>
+      )}
 
       {/* Validation Error Modal */}
       {showErrorModal && allErrors.length > 0 && (

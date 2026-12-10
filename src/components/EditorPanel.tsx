@@ -1,3 +1,5 @@
+import { newImageId } from '../utils/storage';
+import { uploadImages, reportUploadError } from '../utils/imageCompress';
 import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -19,7 +21,6 @@ import {
   BottomSectionKey,
   FriendCardState,
   LayoutMode,
-  PhotoShowcaseItem,
   ValidationError,
 } from '../types/card';
 import { THEME_METAS, THUNDER_QUICK_TAGS } from '../data/presets';
@@ -34,7 +35,7 @@ import { BirthDatePicker } from './BirthDatePicker';
 
 interface EditorPanelProps {
   state: FriendCardState;
-  onChange: (patch: Partial<FriendCardState>) => void;
+  onChange: (patch: Partial<FriendCardState> | ((prev: FriendCardState) => Partial<FriendCardState>)) => void;
   errors: ValidationError[];
   onResetEmpty: () => void;
   wideMode?: boolean;
@@ -75,102 +76,36 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   const birthInfo = deriveBirthInfo(state.birthDate);
 
   const handleUploadPhotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    const remaining = Math.max(0, 6 - state.photos.length);
-    const slice = Array.from(files).slice(0, remaining);
+    const files = Array.from(e.target.files ?? []);
     e.target.value = '';
-
-    const loaded = await Promise.all(
-      slice.map(
-        (file) =>
-          new Promise<PhotoShowcaseItem | null>((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => {
-              const dataUrl = reader.result;
-              if (typeof dataUrl !== 'string') {
-                resolve(null);
-                return;
-              }
-              const img = new Image();
-              img.onload = () => {
-                const rawRatio =
-                  img.naturalHeight > 0
-                    ? img.naturalWidth / img.naturalHeight
-                    : 1.33;
-                const clampedRatio = Math.min(
-                  2.0,
-                  Math.max(0.58, Number(rawRatio.toFixed(2)))
-                );
-                resolve({
-                  id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                  image: dataUrl,
-                  caption: '',
-                  ratio: clampedRatio,
-                });
-              };
-              img.onerror = () => resolve(null);
-              img.src = dataUrl;
-            };
-            reader.onerror = () => resolve(null);
-            reader.readAsDataURL(file);
-          })
-      )
-    );
-
-    const validItems = loaded.filter((x): x is PhotoShowcaseItem => x !== null);
-    if (validItems.length > 0) {
-      onChange({
-        photos: [...state.photos, ...validItems].slice(0, 6),
-      });
-    }
+    try {
+      if (files.length > 12) throw new Error('每次最多上传 12 张图片');
+      const images = await uploadImages(files.slice(0, 6 - state.photos.length), 'photo');
+      const photos = images.map(item => ({ ...item, id: newImageId(), caption: '' }));
+      onChange(prev => ({ photos: [...prev.photos, ...photos].slice(0, 6) }));
+    } catch (error) { reportUploadError(error); }
   };
 
-  const handleReplaceSinglePhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleReplaceSinglePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    const targetId = replacingPhotoId;
     e.target.value = '';
-    if (!file || !targetId) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result;
-      if (typeof dataUrl !== 'string') return;
-      const img = new Image();
-      img.onload = () => {
-        const rawRatio =
-          img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 1.33;
-        const clampedRatio = Math.min(
-          2.0,
-          Math.max(0.58, Number(rawRatio.toFixed(2)))
-        );
-        onChange({
-          photos: state.photos.map((p) =>
-            p.id === targetId ? { ...p, image: dataUrl, ratio: clampedRatio } : p
-          ),
-        });
-        setReplacingPhotoId(null);
-      };
-      img.src = dataUrl;
-    };
-    reader.readAsDataURL(file);
+    if (!file || !replacingPhotoId) return;
+    try {
+      const [item] = await uploadImages([file], 'photo');
+      onChange(prev => ({ photos: prev.photos.map(p => p.id === replacingPhotoId ? { ...p, ...item } : p) }));
+      setReplacingPhotoId(null);
+    } catch (error) { reportUploadError(error); }
   };
 
-  const handleFileToDataUrl = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    cb: (dataUrl: string) => void
-  ) => {
+  const handleImage = async (e: React.ChangeEvent<HTMLInputElement>, preset: 'avatar' | 'qr') => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        cb(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
+    try {
+      const [{ image }] = await uploadImages([file], preset);
+      if (preset === 'avatar') onChange({ avatar: image });
+      else onChange(prev => ({ contact: { ...prev.contact, qrCode: image } }));
+    } catch (error) { reportUploadError(error); }
   };
 
   const moveBottomSection = (index: number, delta: -1 | 1) => {
@@ -372,7 +307,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   type="file"
                   accept="image/*"
                   onChange={(e) =>
-                    handleFileToDataUrl(e, (url) => onChange({ avatar: url }))
+                    handleImage(e, 'avatar')
                   }
                   className="hidden"
                 />
@@ -544,7 +479,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         <ModuleEditor
           modules={state.modules}
           moduleOrder={state.moduleOrder}
-          onChangeModules={(modules) => onChange({ modules })}
+          onChangeModules={update => onChange(prev => ({ modules: typeof update === 'function' ? update(prev.modules) : update }))}
           onChangeOrder={(moduleOrder) => onChange({ moduleOrder })}
           hasError={hasFieldError('modules')}
         />
@@ -970,11 +905,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                       type="file"
                       accept="image/*"
                       onChange={(e) =>
-                        handleFileToDataUrl(e, (url) =>
-                          onChange({
-                            contact: { ...state.contact, qrCode: url },
-                          })
-                        )
+                        handleImage(e, 'qr')
                       }
                       className="hidden"
                     />
