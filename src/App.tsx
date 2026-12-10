@@ -168,6 +168,15 @@ export const App: React.FC = () => {
   }, []);
 
   const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('edit');
+  const [swipeDragPx, setSwipeDragPx] = useState(0);
+  const [isSwiping, setIsSwiping] = useState(false);
+  const swipeTouchRef = useRef<{
+    startX: number;
+    startY: number;
+    startTime: number;
+    lastDx: number;
+    locked: 'none' | 'horizontal' | 'vertical';
+  } | null>(null);
   const [desktopView, setDesktopView] = useState<DesktopViewMode>('split');
   const [leftWidth, setLeftWidth] = useState<number>(() => {
     try {
@@ -273,8 +282,102 @@ export const App: React.FC = () => {
   };
 
   const handleSwitchMobileTab = (tab: 'edit' | 'preview') => {
+    if (tab === mobileTab) {
+      // Tapping the already-active tab smoothly scrolls that pane back to top
+      const pane = tab === 'edit' ? editorPaneRef.current : previewPaneRef.current;
+      pane?.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     setMobileTab(tab);
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  };
+
+  const isInsideScrollableHorizontal = (target: EventTarget | null): boolean => {
+    let el = target as HTMLElement | null;
+    while (el && el !== splitContainerRef.current) {
+      if (el.dataset?.noSwipe === 'true') return true;
+      const tag = el.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      if (el.scrollWidth > el.clientWidth + 6) {
+        const overflowX = window.getComputedStyle(el).overflowX;
+        if (overflowX === 'auto' || overflowX === 'scroll') return true;
+      }
+      el = el.parentElement;
+    }
+    return false;
+  };
+
+  const handleMobileTouchStart = (e: React.TouchEvent) => {
+    if (window.innerWidth >= 1280 || e.touches.length !== 1) return;
+    if (showErrorModal || showGroupModal || Boolean(exportedUrl)) return;
+    const touch = e.touches[0];
+    // Preserve iOS Safari edge back-swipe gesture
+    if (touch.clientX < 20) return;
+    if (isInsideScrollableHorizontal(e.target)) return;
+
+    swipeTouchRef.current = {
+      startX: touch.clientX,
+      startY: touch.clientY,
+      startTime: Date.now(),
+      lastDx: 0,
+      locked: 'none',
+    };
+  };
+
+  const handleMobileTouchMove = (e: React.TouchEvent) => {
+    const tracker = swipeTouchRef.current;
+    if (!tracker || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    const dx = touch.clientX - tracker.startX;
+    const dy = touch.clientY - tracker.startY;
+
+    if (tracker.locked === 'none') {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (Math.abs(dy) > Math.abs(dx) * 0.85) {
+        tracker.locked = 'vertical';
+        return;
+      }
+      if (Math.abs(dx) > Math.abs(dy) * 1.25 && Math.abs(dx) > 12) {
+        tracker.locked = 'horizontal';
+        setIsSwiping(true);
+      } else {
+        return;
+      }
+    }
+
+    if (tracker.locked === 'horizontal') {
+      // Gentle rubber-band resistance at the outer edges
+      const pushingPastEdge =
+        (mobileTab === 'edit' && dx > 0) || (mobileTab === 'preview' && dx < 0);
+      tracker.lastDx = dx;
+      setSwipeDragPx(pushingPastEdge ? Math.round(dx * 0.18) : dx);
+    }
+  };
+
+  const handleMobileTouchEnd = () => {
+    const tracker = swipeTouchRef.current;
+    swipeTouchRef.current = null;
+    if (!tracker || tracker.locked !== 'horizontal') {
+      setIsSwiping(false);
+      setSwipeDragPx(0);
+      return;
+    }
+
+    const elapsed = Math.max(1, Date.now() - tracker.startTime);
+    const dx = tracker.lastDx;
+    const velocity = Math.abs(dx) / elapsed;
+    const threshold = Math.min(76, window.innerWidth * 0.22);
+    const shouldSwitch = Math.abs(dx) > threshold || (velocity > 0.42 && Math.abs(dx) > 32);
+
+    if (shouldSwitch) {
+      if (mobileTab === 'edit' && dx < 0) {
+        setMobileTab('preview');
+      } else if (mobileTab === 'preview' && dx > 0) {
+        setMobileTab('edit');
+      }
+    }
+
+    setIsSwiping(false);
+    setSwipeDragPx(0);
   };
 
   const handleResetEmpty = () => {
@@ -293,8 +396,13 @@ export const App: React.FC = () => {
     }
     requestAnimationFrame(() => {
       const el = document.getElementById(sectionId);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const pane = editorPaneRef.current;
+      if (el && pane) {
+        const paneRect = pane.getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        const targetTop =
+          pane.scrollTop + (elRect.top - paneRect.top) - Math.max(16, (paneRect.height - elRect.height) / 3);
+        pane.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
       }
     });
   };
@@ -338,11 +446,20 @@ export const App: React.FC = () => {
   const showLeftDesktop = desktopView === 'split' || desktopView === 'form';
   const showRightDesktop = desktopView === 'split' || desktopView === 'canvas';
 
+  const mobileSwipeTransform =
+    mobileTab === 'preview'
+      ? swipeDragPx !== 0
+        ? `calc(-50% + ${swipeDragPx}px)`
+        : '-50%'
+      : swipeDragPx !== 0
+        ? `${swipeDragPx}px`
+        : '0%';
+
   if (!ready) return <main className="min-h-screen bg-[#090b10] p-6 text-zinc-200">正在读取扩列卡草稿…</main>;
 
   return (
     <div
-      className={`min-h-screen xl:h-screen xl:overflow-hidden bg-[#090b10] text-zinc-100 flex flex-col ${
+      className={`h-[100dvh] overflow-hidden bg-[#090b10] text-zinc-100 flex flex-col ${
         isDraggingSplit ? 'select-none cursor-col-resize' : ''
       }`}
     >
@@ -487,17 +604,18 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowGroupModal(true)}
-              className="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-white/8 hover:bg-white/14 text-zinc-200 hover:text-white border border-white/12 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+              className="px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-white/8 hover:bg-white/14 text-zinc-200 hover:text-white border border-white/12 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
             >
               <Users className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-              <span>加入群聊</span>
+              <span className="hidden sm:inline">加入群聊</span>
+              <span className="sm:hidden">群聊</span>
             </button>
 
             <button
               type="button"
               disabled={isExporting}
               onClick={handleExport}
-              className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-amber-400 via-yellow-300 to-lime-300 hover:brightness-105 text-black shadow-[0_0_24px_rgba(250,204,21,0.28)] flex items-center gap-1.5 transition cursor-pointer disabled:opacity-60 whitespace-nowrap"
+              className="px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-amber-400 via-yellow-300 to-lime-300 hover:brightness-105 text-black shadow-[0_0_24px_rgba(250,204,21,0.28)] flex items-center gap-1.5 transition cursor-pointer disabled:opacity-60 whitespace-nowrap"
             >
               {isExporting ? (
                 <>
@@ -514,45 +632,65 @@ export const App: React.FC = () => {
           </div>
         </div>
 
-        {/* Mobile/Tablet View Tab Bar (< xl) */}
-        <div className="xl:hidden border-t border-white/8 px-3 py-2 flex items-center gap-2 bg-[#0e1018]">
-          <button
-            type="button"
-            onClick={() => handleSwitchMobileTab('edit')}
-            className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-              mobileTab === 'edit'
-                ? 'bg-sky-500 text-white shadow-sm'
-                : 'bg-white/5 text-zinc-400'
-            }`}
-          >
-            <Edit3 className="w-3.5 h-3.5" />
-            <span>填写表单</span>
-            {validationAttempted && allErrors.length > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px]">
-                {allErrors.length}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSwitchMobileTab('preview')}
-            className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-              mobileTab === 'preview'
-                ? 'bg-amber-400 text-black shadow-sm'
-                : 'bg-white/5 text-zinc-400'
-            }`}
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>扩列卡画布</span>
-          </button>
+        {/* Mobile/Tablet Gliding View Tab Bar (< xl) with Swipe Affordance */}
+        <div className="xl:hidden border-t border-white/8 px-3 py-2 bg-[#0e1018]">
+          <div className="relative grid grid-cols-2 rounded-xl bg-white/6 p-0.5 border border-white/10 select-none">
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-lg transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                mobileTab === 'preview'
+                  ? 'translate-x-full bg-amber-400 shadow-[0_2px_10px_rgba(251,191,36,0.35)]'
+                  : 'translate-x-0 bg-sky-500 shadow-[0_2px_10px_rgba(14,165,233,0.35)]'
+              }`}
+            />
+            <button
+              type="button"
+              onClick={() => handleSwitchMobileTab('edit')}
+              className={`relative z-10 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                mobileTab === 'edit' ? 'text-white' : 'text-zinc-400'
+              }`}
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>填写表单</span>
+              {validationAttempted && allErrors.length > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px]">
+                  {allErrors.length}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSwitchMobileTab('preview')}
+              className={`relative z-10 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                mobileTab === 'preview' ? 'text-black' : 'text-zinc-400'
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>扩列卡画布</span>
+            </button>
+          </div>
+          <div className="mt-1 flex items-center justify-center text-[10px] text-zinc-500 select-none">
+            {mobileTab === 'edit'
+              ? '← 左滑随时预览扩列卡 · 切换不丢填写位置'
+              : '右滑返回继续编辑表单 →'}
+          </div>
         </div>
       </header>
 
-      {/* Main Workspace — Resizable Split View / Full Form / Full Canvas */}
-      <main className="flex-1 min-h-0 max-w-[1720px] w-full mx-auto px-3 sm:px-6 py-4 xl:py-0">
+      {/* Main Workspace — Mobile Swipe Deck (< xl) / Desktop Resizable Split View (xl:) */}
+      <main
+        className="flex-1 min-h-0 max-w-[1720px] w-full mx-auto xl:px-6 overflow-hidden"
+        onTouchStart={handleMobileTouchStart}
+        onTouchMove={handleMobileTouchMove}
+        onTouchEnd={handleMobileTouchEnd}
+        onTouchCancel={handleMobileTouchEnd}
+      >
         <div
           ref={splitContainerRef}
-          className="flex flex-col xl:flex-row xl:h-full items-start xl:items-stretch"
+          style={{ '--swipe-x': mobileSwipeTransform } as React.CSSProperties}
+          className={`mobile-swipe-track ${
+            isSwiping ? '' : 'is-snapping'
+          } xl:flex xl:flex-row xl:h-full xl:items-stretch`}
         >
           {/* Left Pane: Form Editor */}
           <div
@@ -562,9 +700,7 @@ export const App: React.FC = () => {
                 ? ({ '--left-pane-w': `${leftWidth}px` } as React.CSSProperties)
                 : undefined
             }
-            className={`w-full shrink-0 xl:h-full xl:overflow-y-auto xl:[scrollbar-gutter:stable] xl:py-5 overscroll-contain ${
-              mobileTab === 'preview' ? 'hidden' : 'block'
-            } ${
+            className={`mobile-swipe-pane px-3 sm:px-6 pt-3 pb-[calc(3rem+env(safe-area-inset-bottom))] xl:px-0 xl:h-full xl:overflow-y-auto xl:[scrollbar-gutter:stable] xl:py-5 overscroll-contain shrink-0 ${
               !showLeftDesktop
                 ? 'xl:hidden'
                 : desktopView === 'form'
@@ -640,9 +776,7 @@ export const App: React.FC = () => {
           {/* Right Pane: Live Interactive Card Preview Stage */}
           <div
             ref={previewPaneRef}
-            className={`flex-1 min-w-0 w-full xl:h-full xl:overflow-y-auto xl:[scrollbar-gutter:stable] xl:py-5 overscroll-contain ${
-              mobileTab === 'edit' ? 'hidden' : 'block'
-            } ${
+            className={`mobile-swipe-pane px-3 sm:px-6 pt-3 pb-[calc(3rem+env(safe-area-inset-bottom))] xl:px-0 xl:flex-1 xl:min-w-0 xl:w-full xl:h-full xl:overflow-y-auto xl:[scrollbar-gutter:stable] xl:py-5 overscroll-contain ${
               !showRightDesktop
                 ? 'xl:hidden'
                 : desktopView === 'split'

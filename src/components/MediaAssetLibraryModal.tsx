@@ -191,8 +191,8 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
   };
 
   const showingCurated = !query.trim();
-  const displayedMusic = libraryResults(CURATED_MUSIC_ASSETS, submittedQuery && submittedQuery === query.trim() ? musicResults : [], query, a => [a.title, a.subtitle]);
-  const displayedGames = libraryResults(CURATED_GAME_ASSETS, submittedQuery && submittedQuery === query.trim() ? gameResults : [], query, a => [a.title, a.subtitle]);
+  const displayedMusic = libraryResults(CURATED_MUSIC_ASSETS, submittedQuery && submittedQuery === query.trim() ? musicResults : [], query, a => [a.title, a.subtitle, ...(a.aliases || [])]);
+  const displayedGames = libraryResults(CURATED_GAME_ASSETS, submittedQuery && submittedQuery === query.trim() ? gameResults : [], query, a => [a.title, a.subtitle, ...(a.aliases || [])]);
 
   const modalTitle =
     title ||
@@ -209,11 +209,12 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4"
+      data-no-swipe="true"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-2xl bg-[#12151e] border border-white/14 shadow-[0_24px_80px_rgba(0,0,0,0.85)] overflow-hidden"
+        className="w-full sm:max-w-4xl max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-[#12151e] border-t sm:border border-white/14 shadow-[0_24px_80px_rgba(0,0,0,0.85)] overflow-hidden pb-[env(safe-area-inset-bottom)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

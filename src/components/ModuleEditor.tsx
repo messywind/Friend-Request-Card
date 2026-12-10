@@ -1,6 +1,6 @@
 import { newImageId } from '../utils/storage';
 import { uploadImages, reportUploadError } from '../utils/imageCompress';
-import React, { useRef, useState } from 'react';
+import React, { Suspense, lazy, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -19,8 +19,14 @@ import {
   UserRound,
 } from 'lucide-react';
 import { InterestModule, MediaCardItem, ModuleKey } from '../types/card';
-import { BgmAssetLibraryModal, SelectedBgmAsset } from './BgmAssetLibraryModal';
-import { MediaAssetLibraryModal } from './MediaAssetLibraryModal';
+import type { SelectedBgmAsset } from './BgmAssetLibraryModal';
+
+const BgmAssetLibraryModal = lazy(() =>
+  import('./BgmAssetLibraryModal').then((m) => ({ default: m.BgmAssetLibraryModal }))
+);
+const MediaAssetLibraryModal = lazy(() =>
+  import('./MediaAssetLibraryModal').then((m) => ({ default: m.MediaAssetLibraryModal }))
+);
 
 interface ModuleEditorProps {
   modules: Record<ModuleKey, InterestModule>;
@@ -547,51 +553,55 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
         )}
       </div>
 
-      {/* Bangumi Asset Library Modal (Anime Covers & Characters) */}
-      <BgmAssetLibraryModal
-        open={
-          libraryModal.open &&
-          (libraryModal.mode === 'anime' || libraryModal.mode === 'character')
-        }
-        mode={libraryModal.mode === 'character' ? 'character' : 'anime'}
-        selectionMode={libraryModal.selectionMode}
-        title={
-          libraryModal.selectionMode === 'single'
-            ? libraryModal.mode === 'anime'
-              ? '从番剧素材库替换封面'
-              : '从角色素材库替换人物'
-            : libraryModal.mode === 'anime'
-              ? '番剧封面素材库（我看）'
-              : '二次元角色素材库（我推）'
-        }
-        existingImages={currentModule.items.map((i) => i.image)}
-        onClose={() => setLibraryModal((prev) => ({ ...prev, open: false }))}
-        onSelectSingle={handleLibraryReplaceSingle}
-        onSelectMultiple={handleLibraryAddMultiple}
-      />
+      {/* Bangumi Asset Library Modal (Lazy-loaded to keep initial mobile JS lean) */}
+      {libraryModal.open &&
+        (libraryModal.mode === 'anime' || libraryModal.mode === 'character') && (
+          <Suspense fallback={null}>
+            <BgmAssetLibraryModal
+              open
+              mode={libraryModal.mode === 'character' ? 'character' : 'anime'}
+              selectionMode={libraryModal.selectionMode}
+              title={
+                libraryModal.selectionMode === 'single'
+                  ? libraryModal.mode === 'anime'
+                    ? '从番剧素材库替换封面'
+                    : '从角色素材库替换人物'
+                  : libraryModal.mode === 'anime'
+                    ? '番剧封面素材库（我看）'
+                    : '二次元角色素材库（我推）'
+              }
+              existingImages={currentModule.items.map((i) => i.image)}
+              onClose={() => setLibraryModal((prev) => ({ ...prev, open: false }))}
+              onSelectSingle={handleLibraryReplaceSingle}
+              onSelectMultiple={handleLibraryAddMultiple}
+            />
+          </Suspense>
+        )}
 
-      {/* Music & Game Asset Library Modal (iTunes / Bangumi Games / Steam) */}
-      <MediaAssetLibraryModal
-        open={
-          libraryModal.open &&
-          (libraryModal.mode === 'music' || libraryModal.mode === 'game')
-        }
-        mode={libraryModal.mode === 'game' ? 'game' : 'music'}
-        selectionMode={libraryModal.selectionMode}
-        title={
-          libraryModal.selectionMode === 'single'
-            ? libraryModal.mode === 'music'
-              ? '从音乐素材库替换封面'
-              : '从游戏素材库替换封面'
-            : libraryModal.mode === 'music'
-              ? '音乐 / 专辑封面素材库（我听）'
-              : '游戏封面 / 图标素材库（我玩）'
-        }
-        existingImages={currentModule.items.map((i) => i.image)}
-        onClose={() => setLibraryModal((prev) => ({ ...prev, open: false }))}
-        onSelectSingle={handleLibraryReplaceSingle}
-        onSelectMultiple={handleLibraryAddMultiple}
-      />
+      {/* Music & Game Asset Library Modal (Lazy-loaded) */}
+      {libraryModal.open &&
+        (libraryModal.mode === 'music' || libraryModal.mode === 'game') && (
+          <Suspense fallback={null}>
+            <MediaAssetLibraryModal
+              open
+              mode={libraryModal.mode === 'game' ? 'game' : 'music'}
+              selectionMode={libraryModal.selectionMode}
+              title={
+                libraryModal.selectionMode === 'single'
+                  ? libraryModal.mode === 'music'
+                    ? '从音乐素材库替换封面'
+                    : '从游戏素材库替换封面'
+                  : libraryModal.mode === 'music'
+                    ? '音乐 / 专辑封面素材库（我听）'
+                    : '游戏封面 / 图标素材库（我玩）'
+              }
+              existingImages={currentModule.items.map((i) => i.image)}
+              onClose={() => setLibraryModal((prev) => ({ ...prev, open: false }))}
+              onSelectSingle={handleLibraryReplaceSingle}
+              onSelectMultiple={handleLibraryAddMultiple}
+            />
+          </Suspense>
+        )}
     </div>
   );
 };

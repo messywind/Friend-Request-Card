@@ -54,7 +54,7 @@ const GENDER_PRESETS: Array<{ value: '男' | '女' }> = [
 
 const BOTTOM_LABELS: Record<BottomSectionKey, { title: string; badge: string }> = {
   photos: { title: '照片展示（COS / 日常）', badge: '选填' },
-  thunder: { title: '雷点介绍', badge: '必填' },
+  thunder: { title: '雷点介绍', badge: '选填' },
   supplement: { title: '补充说明（三次元爱好 / 成就等）', badge: '选填' },
   contact: { title: '扩列联系方式 & 二维码', badge: '必填' },
 };
@@ -281,7 +281,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             <div className="flex-1 min-w-0 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-white">
-                  中心圆框头像 <span className="text-rose-400">*</span>
+                  头像 <span className="text-rose-400">*</span>
                 </span>
                 {state.avatar && (
                   <button
@@ -412,16 +412,20 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             <label className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-amber-400" />
               出生日期
-              <span className="text-rose-400">*</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/8 text-zinc-400 font-normal">
+                选填
+              </span>
             </label>
             {birthInfo.valid && (
               <div className="flex items-center gap-1.5 text-xs font-mono-tech">
                 <span className="px-2 py-0.5 rounded-md bg-amber-400/15 text-amber-300 border border-amber-400/30">
                   {birthInfo.yearShort}代 / {birthInfo.age}岁
                 </span>
-                <span className="px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-300 border border-purple-400/30">
-                  {birthInfo.zodiacSymbol} {birthInfo.zodiac}
-                </span>
+                {birthInfo.precision === 'day' && birthInfo.zodiac && (
+                  <span className="px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-300 border border-purple-400/30">
+                    {birthInfo.zodiacSymbol} {birthInfo.zodiac}
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -439,7 +443,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onChange({ ageDisplayMode: 'yearShort' })}
-                  className={`py-1.5 px-2 rounded-md text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                  className={`py-2 sm:py-1.5 px-2 rounded-md text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                     state.ageDisplayMode === 'yearShort'
                       ? 'bg-amber-400 text-black'
                       : 'text-zinc-400 hover:text-white'
@@ -450,7 +454,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onChange({ ageDisplayMode: 'age' })}
-                  className={`py-1.5 px-2 rounded-md text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                  className={`py-2 sm:py-1.5 px-2 rounded-md text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                     state.ageDisplayMode === 'age'
                       ? 'bg-amber-400 text-black'
                       : 'text-zinc-400 hover:text-white'
@@ -462,15 +466,25 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             </div>
           </div>
 
-          <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={state.showZodiac}
-              onChange={(e) => onChange({ showZodiac: e.target.checked })}
-              className="rounded accent-amber-400"
-            />
-            展示星座
-          </label>
+          <div className="space-y-1">
+            <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={state.showZodiac}
+                onChange={(e) => onChange({ showZodiac: e.target.checked })}
+                className="rounded accent-amber-400"
+              />
+              <span>展示星座</span>
+              <span className="text-[11px] text-zinc-500">
+                （仅精确到「日」时展示）
+              </span>
+            </label>
+            {state.showZodiac && birthInfo.valid && birthInfo.precision !== 'day' && (
+              <p className="text-[11px] text-amber-300/85 pl-5">
+                提示：当前出生日期未精确到「日」，卡面暂不展示星座；补充具体日期后自动显示。
+              </p>
+            )}
+          </div>
         </div>
       </section>
 
@@ -708,7 +722,9 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   <div className="flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
                     <span className="text-xs font-bold text-white">{meta.title}</span>
-                    <span className="text-rose-400 text-xs">*</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/8 text-zinc-400">
+                      {meta.badge}
+                    </span>
                   </div>
                   {OrderButtons}
                 </div>
@@ -719,7 +735,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     maxLength={MAX_THUNDER_LEN}
                     value={state.thunderPoints}
                     onChange={(e) => onChange({ thunderPoints: e.target.value })}
-                    placeholder="描述你的雷点与交友边界，保持排版美观建议精炼表达（必填，限 120 字）"
+                    placeholder="描述你的雷点与交友边界，不填则卡面自动隐藏（选填，限 120 字）"
                     className="w-full rounded-lg bg-[#101217] border border-white/12 p-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-rose-400 resize-none"
                   />
                   <span

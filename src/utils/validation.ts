@@ -31,38 +31,16 @@ export function validateCardState(state: FriendCardState): ValidationError[] {
     });
   }
 
-  if (state.ips.length === 0) {
-    errors.push({
-      field: 'ips',
-      sectionId: 'sec-ip',
-      message: '请至少填写 1 个常驻 IP（必填）',
-    });
-  } else {
-    state.ips.forEach((ip, idx) => {
-      if (ip.regionType === 'domestic' && !ip.province.trim()) {
-        errors.push({
-          field: 'ips',
-          sectionId: 'sec-ip',
-          message: `常驻 IP #${idx + 1}（国内）请选择省份（省必填，市选填）`,
-        });
-      }
-      if (ip.regionType === 'overseas' && !ip.country.trim()) {
-        errors.push({
-          field: 'ips',
-          sectionId: 'sec-ip',
-          message: `常驻 IP #${idx + 1}（国外）请填写国家名称（必填）`,
-        });
-      }
-    });
-  }
-
-  const birth = deriveBirthInfo(state.birthDate);
-  if (!birth.valid) {
-    errors.push({
-      field: 'birthDate',
-      sectionId: 'sec-birth',
-      message: '请填写有效的出生日期以自动推算年龄与星座（必填）',
-    });
+  // 常驻 IP 属地、出生日期、雷点介绍均为选填；仅在填写了非空无效值或超字数时提示
+  if (state.birthDate.trim()) {
+    const birth = deriveBirthInfo(state.birthDate);
+    if (!birth.valid) {
+      errors.push({
+        field: 'birthDate',
+        sectionId: 'sec-birth',
+        message: '出生日期格式无效，请重新选择或清空',
+      });
+    }
   }
 
   const activeModuleCount = state.moduleOrder.filter((key) => {
@@ -78,14 +56,7 @@ export function validateCardState(state: FriendCardState): ValidationError[] {
     });
   }
 
-  const thunderLen = state.thunderPoints.trim().length;
-  if (thunderLen === 0) {
-    errors.push({
-      field: 'thunderPoints',
-      sectionId: 'sec-bottom',
-      message: '请填写雷点介绍（必填）',
-    });
-  } else if (state.thunderPoints.length > MAX_THUNDER_LEN) {
+  if (state.thunderPoints.length > MAX_THUNDER_LEN) {
     errors.push({
       field: 'thunderPoints',
       sectionId: 'sec-bottom',

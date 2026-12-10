@@ -245,8 +245,8 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
 
   if (!open) return null;
 
-  const displayedAnime = libraryResults(CURATED_BGM_ANIME, submittedQuery === query.trim() && submittedQuery ? animeResults : [], query, a => [a.title, a.jpTitle]);
-  const displayedChars = libraryResults(CURATED_BGM_CHARACTERS, submittedQuery === query.trim() && submittedQuery ? charResults : [], query, a => [a.name, a.jpName, a.workTitle]);
+  const displayedAnime = libraryResults(CURATED_BGM_ANIME, submittedQuery === query.trim() && submittedQuery ? animeResults : [], query, a => [a.title, a.jpTitle, ...(a.aliases || [])]);
+  const displayedChars = libraryResults(CURATED_BGM_CHARACTERS, submittedQuery === query.trim() && submittedQuery ? charResults : [], query, a => [a.name, a.jpName, a.workTitle, ...(a.aliases || [])]);
   const canLoadMore =
     Boolean(submittedQuery) && submittedQuery === query.trim() &&
     !loading &&
@@ -259,11 +259,12 @@ export const BgmAssetLibraryModal: React.FC<BgmAssetLibraryModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-5"
+      data-no-swipe="true"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-5"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[88vh] rounded-2xl bg-[#12151e] border border-white/15 shadow-2xl flex flex-col overflow-hidden"
+        className="w-full sm:max-w-4xl max-h-[90dvh] rounded-t-3xl sm:rounded-2xl bg-[#12151e] border-t sm:border border-white/15 shadow-2xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}

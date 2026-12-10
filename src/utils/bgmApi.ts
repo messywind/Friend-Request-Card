@@ -15,8 +15,9 @@ export interface BgmAnimeAsset {
   jpTitle: string;
   year: string;
   score: number;
+  aliases?: string[];
   previewImage: string;
-  image: string; // Proxied same-origin URL: /img/bgm/...
+  image: string; // Local static /curated/... or proxied same-origin URL
 }
 
 export interface BgmCharacterAsset {
@@ -25,8 +26,9 @@ export interface BgmCharacterAsset {
   jpName: string;
   workTitle: string;
   relation?: string; // e.g., 主角 / 配角
+  aliases?: string[];
   previewImage: string;
-  image: string; // Proxied same-origin URL: /img/bgm/...
+  image: string; // Local static /curated/... or proxied same-origin URL
 }
 
 interface BgmImages {

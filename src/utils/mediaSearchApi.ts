@@ -18,8 +18,9 @@ export interface MusicAsset {
   title: string; // Artist or Album title
   subtitle: string; // Album name or artist info
   year?: string;
+  aliases?: string[];
   previewImage: string;
-  image: string; // /img/itunes/.../600x600bb.jpg
+  image: string; // Local static /curated/... or proxied same-origin URL
 }
 
 export type GameSource = 'bgm-game' | 'itunes-game' | 'steam';
@@ -31,8 +32,9 @@ export interface GameAsset {
   source: GameSource;
   year?: string;
   score?: number;
+  aliases?: string[];
   previewImage: string;
-  image: string; // Same-origin proxied image URL
+  image: string; // Local static /curated/... or proxied same-origin URL
 }
 
 export function toProxiedItunesImage(rawUrl?: string, size = 600): string {

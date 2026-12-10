@@ -61,47 +61,184 @@ export const OVERSEAS_COUNTRIES: string[] = [
   '泰国',
 ];
 
+export type ChinaRegionGroup =
+  | '华东'
+  | '华北'
+  | '华南'
+  | '西南'
+  | '华中'
+  | '东北'
+  | '西北'
+  | '港澳台';
+
+export interface ChinaMapTile {
+  province: string;
+  short: string;
+  region: ChinaRegionGroup;
+  col: number; // 1..9
+  row: number; // 1..8
+}
+
+export const CHINA_REGION_ORDER: ChinaRegionGroup[] = [
+  '华东',
+  '华北',
+  '华南',
+  '西南',
+  '华中',
+  '东北',
+  '西北',
+  '港澳台',
+];
+
+export const CHINA_MAP_TILES: ChinaMapTile[] = [
+  { province: '黑龙江省', short: '黑', region: '东北', col: 9, row: 1 },
+  { province: '新疆维吾尔自治区', short: '新', region: '西北', col: 1, row: 2 },
+  { province: '内蒙古自治区', short: '蒙', region: '华北', col: 3, row: 2 },
+  { province: '北京市', short: '京', region: '华北', col: 5, row: 2 },
+  { province: '天津市', short: '津', region: '华北', col: 6, row: 2 },
+  { province: '吉林省', short: '吉', region: '东北', col: 9, row: 2 },
+  { province: '甘肃省', short: '甘', region: '西北', col: 2, row: 3 },
+  { province: '宁夏回族自治区', short: '宁', region: '西北', col: 3, row: 3 },
+  { province: '山西省', short: '晋', region: '华北', col: 4, row: 3 },
+  { province: '河北省', short: '冀', region: '华北', col: 5, row: 3 },
+  { province: '辽宁省', short: '辽', region: '东北', col: 8, row: 3 },
+  { province: '西藏自治区', short: '藏', region: '西南', col: 1, row: 4 },
+  { province: '青海省', short: '青', region: '西北', col: 2, row: 4 },
+  { province: '陕西省', short: '陕', region: '西北', col: 3, row: 4 },
+  { province: '河南省', short: '豫', region: '华中', col: 4, row: 4 },
+  { province: '山东省', short: '鲁', region: '华东', col: 6, row: 4 },
+  { province: '四川省', short: '川', region: '西南', col: 2, row: 5 },
+  { province: '重庆市', short: '渝', region: '西南', col: 3, row: 5 },
+  { province: '湖北省', short: '鄂', region: '华中', col: 4, row: 5 },
+  { province: '安徽省', short: '皖', region: '华东', col: 5, row: 5 },
+  { province: '江苏省', short: '苏', region: '华东', col: 6, row: 5 },
+  { province: '上海市', short: '沪', region: '华东', col: 7, row: 5 },
+  { province: '云南省', short: '滇', region: '西南', col: 2, row: 6 },
+  { province: '贵州省', short: '黔', region: '西南', col: 3, row: 6 },
+  { province: '湖南省', short: '湘', region: '华中', col: 4, row: 6 },
+  { province: '江西省', short: '赣', region: '华东', col: 5, row: 6 },
+  { province: '浙江省', short: '浙', region: '华东', col: 6, row: 6 },
+  { province: '广西壮族自治区', short: '桂', region: '华南', col: 3, row: 7 },
+  { province: '广东省', short: '粤', region: '华南', col: 4, row: 7 },
+  { province: '福建省', short: '闽', region: '华东', col: 5, row: 7 },
+  { province: '台湾省', short: '台', region: '港澳台', col: 7, row: 7 },
+  { province: '海南省', short: '琼', region: '华南', col: 3, row: 8 },
+  { province: '澳门特别行政区', short: '澳', region: '港澳台', col: 4, row: 8 },
+  { province: '香港特别行政区', short: '港', region: '港澳台', col: 5, row: 8 },
+];
+
+export const HOT_DOMESTIC_LOCATIONS: Array<{
+  label: string;
+  province: string;
+  city: string;
+}> = [
+  { label: '上海', province: '上海市', city: '' },
+  { label: '北京', province: '北京市', city: '' },
+  { label: '广州', province: '广东省', city: '广州市' },
+  { label: '深圳', province: '广东省', city: '深圳市' },
+  { label: '杭州', province: '浙江省', city: '杭州市' },
+  { label: '成都', province: '四川省', city: '成都市' },
+  { label: '南京', province: '江苏省', city: '南京市' },
+  { label: '武汉', province: '湖北省', city: '武汉市' },
+  { label: '重庆', province: '重庆市', city: '' },
+  { label: '苏州', province: '江苏省', city: '苏州市' },
+  { label: '西安', province: '陕西省', city: '西安市' },
+  { label: '长沙', province: '湖南省', city: '长沙市' },
+];
+
+export type BirthDatePrecision = 'none' | 'year' | 'month' | 'day';
+
 export interface BirthDerivedInfo {
   valid: boolean;
+  precision: BirthDatePrecision;
+  year: number | null;
+  month: number | null;
+  day: number | null;
   age: number;
   yearShort: string;
   zodiac: string;
   zodiacSymbol: string;
 }
 
-export function deriveBirthInfo(birthDate: string): BirthDerivedInfo {
-  if (!birthDate) {
-    return { valid: false, age: 0, yearShort: '', zodiac: '', zodiacSymbol: '' };
-  }
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate.trim());
-  if (!match) {
-    return { valid: false, age: 0, yearShort: '', zodiac: '', zodiacSymbol: '' };
-  }
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
+const EMPTY_BIRTH_INFO: BirthDerivedInfo = {
+  valid: false,
+  precision: 'none',
+  year: null,
+  month: null,
+  day: null,
+  age: 0,
+  yearShort: '',
+  zodiac: '',
+  zodiacSymbol: '',
+};
 
-  if (year < 1940 || year > new Date().getFullYear() || month < 1 || month > 12 || day < 1 || day > 31) {
-    return { valid: false, age: 0, yearShort: '', zodiac: '', zodiacSymbol: '' };
+export function deriveBirthInfo(birthDate: string): BirthDerivedInfo {
+  const trimmed = (birthDate || '').trim();
+  if (!trimmed) {
+    return EMPTY_BIRTH_INFO;
+  }
+
+  const match = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(trimmed);
+  if (!match) {
+    return EMPTY_BIRTH_INFO;
   }
 
   const now = new Date();
-  let age = now.getFullYear() - year;
-  const mDiff = now.getMonth() + 1 - month;
-  if (mDiff < 0 || (mDiff === 0 && now.getDate() < day)) {
-    age -= 1;
+  const currentYear = now.getFullYear();
+  const year = Number(match[1]);
+  const month = match[2] ? Number(match[2]) : null;
+  const day = match[3] ? Number(match[3]) : null;
+
+  if (year < 1940 || year > currentYear) {
+    return EMPTY_BIRTH_INFO;
+  }
+  if (month !== null && (month < 1 || month > 12)) {
+    return EMPTY_BIRTH_INFO;
+  }
+  if (day !== null) {
+    if (month === null) return EMPTY_BIRTH_INFO;
+    const maxDay = new Date(year, month, 0).getDate();
+    if (day < 1 || day > maxDay) {
+      return EMPTY_BIRTH_INFO;
+    }
+  }
+
+  let age = currentYear - year;
+  if (month !== null) {
+    const mDiff = now.getMonth() + 1 - month;
+    if (mDiff < 0 || (mDiff === 0 && day !== null && now.getDate() < day)) {
+      age -= 1;
+    }
   }
   if (age < 0) age = 0;
 
   const yearShort = String(year).slice(-2);
-  const { name: zodiac, symbol: zodiacSymbol } = getZodiac(month, day);
+
+  if (month !== null && day !== null) {
+    const { name: zodiac, symbol: zodiacSymbol } = getZodiac(month, day);
+    return {
+      valid: true,
+      precision: 'day',
+      year,
+      month,
+      day,
+      age,
+      yearShort,
+      zodiac,
+      zodiacSymbol,
+    };
+  }
 
   return {
     valid: true,
+    precision: month !== null ? 'month' : 'year',
+    year,
+    month,
+    day: null,
     age,
     yearShort,
-    zodiac,
-    zodiacSymbol,
+    zodiac: '',
+    zodiacSymbol: '',
   };
 }
 

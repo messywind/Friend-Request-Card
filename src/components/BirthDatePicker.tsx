@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 interface BirthDatePickerProps {
-  value: string; // YYYY-MM-DD or ''
+  value: string; // YYYY | YYYY-MM | YYYY-MM-DD | ''
   onChange: (value: string) => void;
 }
 
@@ -18,18 +18,18 @@ function parseDateParts(value: string): {
   month: number | null;
   day: number | null;
 } {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  const m = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(value.trim());
   if (!m) return { year: null, month: null, day: null };
   const year = Number(m[1]);
-  const month = Number(m[2]);
-  const day = Number(m[3]);
-  if (
-    !Number.isFinite(year) ||
-    month < 1 ||
-    month > 12 ||
-    day < 1 ||
-    day > 31
-  ) {
+  const month = m[2] ? Number(m[2]) : null;
+  const day = m[3] ? Number(m[3]) : null;
+  if (!Number.isFinite(year)) {
+    return { year: null, month: null, day: null };
+  }
+  if (month !== null && (month < 1 || month > 12)) {
+    return { year: null, month: null, day: null };
+  }
+  if (day !== null && (day < 1 || day > 31)) {
     return { year: null, month: null, day: null };
   }
   return { year, month, day };
@@ -136,15 +136,28 @@ export const BirthDatePicker: React.FC<BirthDatePickerProps> = ({
 
   const handleSelectYear = (y: number) => {
     setDraftYear(y);
-    // If previous draftMonth is in the future for the newly picked year, reset it
-    if (draftMonth && isFutureMonth(y, draftMonth)) {
+    // Keep previously chosen month only if still valid; otherwise clear to year-only
+    if (draftMonth && !isFutureMonth(y, draftMonth)) {
+      if (parsed.day && parsed.month === draftMonth) {
+        const clampedDay = Math.min(parsed.day, getDaysInMonth(y, draftMonth));
+        if (!isFutureDay(y, draftMonth, clampedDay)) {
+          onChange(`${y}-${pad2(draftMonth)}-${pad2(clampedDay)}`);
+          setStep('month');
+          return;
+        }
+      }
+      onChange(`${y}-${pad2(draftMonth)}`);
+    } else {
       setDraftMonth(null);
+      onChange(`${y}`);
     }
     setStep('month');
   };
 
   const handleSelectMonth = (m: number) => {
+    if (!draftYear) return;
     setDraftMonth(m);
+    onChange(`${draftYear}-${pad2(m)}`);
     setStep('day');
   };
 
@@ -155,15 +168,30 @@ export const BirthDatePicker: React.FC<BirthDatePickerProps> = ({
     setOpen(false);
   };
 
+  const handleClearMonth = () => {
+    if (!draftYear) return;
+    setDraftMonth(null);
+    onChange(`${draftYear}`);
+    setStep('month');
+  };
+
+  const handleClearDay = () => {
+    if (!draftYear || !draftMonth) return;
+    onChange(`${draftYear}-${pad2(draftMonth)}`);
+  };
+
   const daysInCurrentMonth = useMemo(() => {
     if (!draftYear || !draftMonth) return 31;
     return getDaysInMonth(draftYear, draftMonth);
   }, [draftYear, draftMonth]);
 
-  const displayLabel =
-    parsed.year && parsed.month && parsed.day
-      ? `${parsed.year} 年 ${pad2(parsed.month)} 月 ${pad2(parsed.day)} 日`
-      : '';
+  const displayLabel = parsed.year
+    ? parsed.month
+      ? parsed.day
+        ? `${parsed.year} 年 ${pad2(parsed.month)} 月 ${pad2(parsed.day)} 日`
+        : `${parsed.year} 年 ${pad2(parsed.month)} 月`
+      : `${parsed.year} 年`
+    : '';
 
   return (
     <div ref={containerRef} className="relative">
@@ -184,7 +212,7 @@ export const BirthDatePicker: React.FC<BirthDatePickerProps> = ({
               {displayLabel}
             </span>
           ) : (
-            <span className="text-zinc-500 truncate">点击选择出生年月日</span>
+            <span className="text-zinc-500 truncate">点击选择（选填 · 可只选年或年月）</span>
           )}
         </span>
         <span className="flex items-center gap-1 shrink-0">
@@ -316,7 +344,7 @@ export const BirthDatePicker: React.FC<BirthDatePickerProps> = ({
                       key={y}
                       type="button"
                       onClick={() => handleSelectYear(y)}
-                      className={`py-2 rounded-lg text-xs font-mono-tech font-bold transition cursor-pointer ${
+                      className={`py-2.5 sm:py-2 rounded-lg text-xs font-mono-tech font-bold transition cursor-pointer ${
                         selected
                           ? 'bg-amber-400 text-black shadow-sm'
                           : isCenter2005
@@ -334,62 +362,108 @@ export const BirthDatePicker: React.FC<BirthDatePickerProps> = ({
 
           {/* Step 2: Month Grid */}
           {step === 'month' && draftYear && (
-            <div className="grid grid-cols-4 gap-1.5">
-              {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => {
-                const disabled = isFutureMonth(draftYear, m);
-                const selected = draftMonth === m;
-                return (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                <span>月份可选填（不选则仅保留 {draftYear} 年）</span>
+                {draftMonth && (
                   <button
-                    key={m}
                     type="button"
-                    disabled={disabled}
-                    onClick={() => handleSelectMonth(m)}
-                    className={`py-2 rounded-lg text-xs font-bold transition ${
-                      disabled
-                        ? 'bg-white/[0.02] text-zinc-600 cursor-not-allowed'
-                        : selected
-                          ? 'bg-amber-400 text-black shadow-sm cursor-pointer'
-                          : 'bg-white/5 text-zinc-200 hover:bg-white/12 hover:text-white cursor-pointer'
-                    }`}
+                    onClick={handleClearMonth}
+                    className="text-amber-300 hover:text-amber-200 cursor-pointer"
                   >
-                    {m} 月
+                    仅保留年份
                   </button>
-                );
-              })}
+                )}
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => {
+                  const disabled = isFutureMonth(draftYear, m);
+                  const selected = draftMonth === m;
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => handleSelectMonth(m)}
+                      className={`py-2.5 sm:py-2 rounded-lg text-xs font-bold transition ${
+                        disabled
+                          ? 'bg-white/[0.02] text-zinc-600 cursor-not-allowed'
+                          : selected
+                            ? 'bg-amber-400 text-black shadow-sm cursor-pointer'
+                            : 'bg-white/5 text-zinc-200 hover:bg-white/12 hover:text-white cursor-pointer'
+                      }`}
+                    >
+                      {m} 月
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
           {/* Step 3: Day Grid */}
           {step === 'day' && draftYear && draftMonth && (
-            <div className="grid grid-cols-7 gap-1">
-              {Array.from({ length: daysInCurrentMonth }, (_, i) => i + 1).map(
-                (d) => {
-                  const disabled = isFutureDay(draftYear, draftMonth, d);
-                  const selected =
-                    parsed.year === draftYear &&
-                    parsed.month === draftMonth &&
-                    parsed.day === d;
-                  return (
-                    <button
-                      key={d}
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => handleSelectDay(d)}
-                      className={`py-1.5 rounded-lg text-xs font-mono-tech font-bold transition ${
-                        disabled
-                          ? 'bg-white/[0.02] text-zinc-600 cursor-not-allowed'
-                          : selected
-                            ? 'bg-amber-400 text-black shadow-sm cursor-pointer'
-                            : 'bg-white/5 text-zinc-200 hover:bg-amber-400/20 hover:text-amber-200 cursor-pointer'
-                      }`}
-                    >
-                      {d}
-                    </button>
-                  );
-                }
-              )}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                <span>日期可选填（选到「日」可自动推算星座）</span>
+                {parsed.day && (
+                  <button
+                    type="button"
+                    onClick={handleClearDay}
+                    className="text-amber-300 hover:text-amber-200 cursor-pointer"
+                  >
+                    仅保留年月
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {Array.from({ length: daysInCurrentMonth }, (_, i) => i + 1).map(
+                  (d) => {
+                    const disabled = isFutureDay(draftYear, draftMonth, d);
+                    const selected =
+                      parsed.year === draftYear &&
+                      parsed.month === draftMonth &&
+                      parsed.day === d;
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => handleSelectDay(d)}
+                        className={`py-2 sm:py-1.5 rounded-lg text-xs font-mono-tech font-bold transition ${
+                          disabled
+                            ? 'bg-white/[0.02] text-zinc-600 cursor-not-allowed'
+                            : selected
+                              ? 'bg-amber-400 text-black shadow-sm cursor-pointer'
+                              : 'bg-white/5 text-zinc-200 hover:bg-amber-400/20 hover:text-amber-200 cursor-pointer'
+                        }`}
+                      >
+                        {d}
+                      </button>
+                    );
+                  }
+                )}
+              </div>
             </div>
           )}
+
+          {/* Partial-selection Footer */}
+          <div className="pt-2 border-t border-white/8 flex items-center justify-between gap-2">
+            <span className="text-[11px] text-zinc-400 truncate">
+              {displayLabel ? `已选：${displayLabel}` : '可只选年份、年月或完整日期'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-amber-400 hover:bg-amber-300 text-black transition cursor-pointer shrink-0"
+            >
+              {step === 'month' && parsed.year && !parsed.month
+                ? '仅选年份 · 完成'
+                : step === 'day' && parsed.year && parsed.month && !parsed.day
+                  ? '仅选年月 · 完成'
+                  : '完成'}
+            </button>
+          </div>
         </div>
       )}
     </div>

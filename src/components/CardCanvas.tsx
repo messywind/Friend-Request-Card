@@ -555,19 +555,12 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     .map((key) => state.modules[key])
     .filter((mod) => mod.enabled && mod.items.some((it) => it.enabled));
 
-  // Unified IP Badge
+  // Unified IP Badge (auto-hides completely when empty)
   const renderUnifiedIpBadge = (pillRounded = false) => {
     const shapeCls = pillRounded ? 'rounded-full px-3 py-1' : 'rounded-lg px-2.5 py-1';
 
     if (formattedIps.length === 0) {
-      return (
-        <span
-          className={`inline-flex items-center gap-1 text-[11px] opacity-55 whitespace-nowrap ${shapeCls} ${t.tagBg} ${t.tagText} ${t.tagBorder}`}
-        >
-          <MapPin className="w-3 h-3 shrink-0" />
-          <span>常驻 IP 待选择</span>
-        </span>
-      );
+      return null;
     }
 
     if (formattedIps.length === 1) {
@@ -623,13 +616,15 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           )}
         </span>
 
-        <span
-          className={`${chipShape} text-[11.5px] font-bold font-mono-tech whitespace-nowrap ${t.tagBg} ${t.tagText} ${t.tagBorder}`}
-        >
-          {ageBadgeText || '年龄待填'}
-        </span>
+        {ageBadgeText && (
+          <span
+            className={`${chipShape} text-[11.5px] font-bold font-mono-tech whitespace-nowrap ${t.tagBg} ${t.tagText} ${t.tagBorder}`}
+          >
+            {ageBadgeText}
+          </span>
+        )}
 
-        {birth.valid && state.showZodiac && (
+        {birth.precision === 'day' && birth.zodiac && state.showZodiac && (
           <span
             className={`${chipShape} text-[11.5px] font-bold whitespace-nowrap ${t.tagBg} ${t.tagText} ${t.tagBorder}`}
           >
@@ -754,9 +749,11 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
           {renderAttributeTags('justify-center', true)}
 
-          <div className="flex justify-center pt-0.5">
-            {renderUnifiedIpBadge(true)}
-          </div>
+          {formattedIps.length > 0 && (
+            <div className="flex justify-center pt-0.5">
+              {renderUnifiedIpBadge(true)}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -828,9 +825,11 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
           {renderAttributeTags(isHorizontal ? 'justify-start' : 'justify-center', false)}
 
-          <div className={`flex ${isHorizontal ? 'justify-start' : 'justify-center'} pt-0.5`}>
-            {renderUnifiedIpBadge(false)}
-          </div>
+          {formattedIps.length > 0 && (
+            <div className={`flex ${isHorizontal ? 'justify-start' : 'justify-center'} pt-0.5`}>
+              {renderUnifiedIpBadge(false)}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -1348,6 +1347,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     const isOrbit = state.layoutMode === 'orbit' || isMobile;
 
     if (key === 'thunder') {
+      if (!state.thunderPoints.trim()) return null;
       return (
         <div
           key="thunder"
@@ -1639,7 +1639,9 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                     </div>
                   </div>
                   {renderAttributeTags('justify-start', true)}
-                  <div className="flex justify-start">{renderUnifiedIpBadge(true)}</div>
+                  {formattedIps.length > 0 && (
+                    <div className="flex justify-start">{renderUnifiedIpBadge(true)}</div>
+                  )}
                 </div>
               </div>
 
@@ -1713,7 +1715,9 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                         : '未填写圈名'}
                     </div>
                     {renderAttributeTags('justify-start', true)}
-                    <div className="flex justify-start">{renderUnifiedIpBadge(true)}</div>
+                    {formattedIps.length > 0 && (
+                      <div className="flex justify-start">{renderUnifiedIpBadge(true)}</div>
+                    )}
                   </div>
                 </div>
               </div>
