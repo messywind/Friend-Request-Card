@@ -8,7 +8,6 @@ import {
   Gamepad2,
   Loader2,
   Search,
-  Smartphone,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -16,10 +15,9 @@ import {
   GameAsset,
   GameSource,
   MusicAsset,
-  searchBgmGames,
-  searchItunesMobileGames,
+  hasCachedGameSearch,
+  searchGames,
   searchItunesMusic,
-  searchSteamGames,
 } from '../utils/mediaSearchApi';
 import { CURATED_GAME_ASSETS, CURATED_MUSIC_ASSETS } from '../data/mediaCurated';
 import { SelectedBgmAsset } from './BgmAssetLibraryModal';
@@ -35,11 +33,11 @@ interface MediaAssetLibraryModalProps {
   onSelectMultiple?: (assets: SelectedBgmAsset[]) => void;
 }
 
-const GAME_TABS: Array<{ id: GameSource; label: string; hint: string }> = [
-  { id: 'itunes-game', label: '手游图标', hint: '极速检索 · 512×512 官方高清圆角图标' },
-  { id: 'steam', label: 'Steam 游戏', hint: 'PC / 3A / 独立游戏' },
-  { id: 'bgm-game', label: 'Bangumi 游戏', hint: '二游 / JRPG / Galgame / 主机' },
-];
+const GAME_SOURCE_LABELS: Record<GameSource, string> = {
+  'itunes-game': 'App Store',
+  steam: 'Steam',
+  'bgm-game': 'Bangumi',
+};
 
 export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
   open,
@@ -55,7 +53,6 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
   const [query, setQuery] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
   const [musicCountry, setMusicCountry] = useState<'jp' | 'cn'>('jp');
-  const [gameSource, setGameSource] = useState<GameSource>('itunes-game');
 
   const [musicResults, setMusicResults] = useState<MusicAsset[]>([]);
   const [gameResults, setGameResults] = useState<GameAsset[]>([]);
@@ -99,6 +96,10 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
 
     setLoading(true);
     setErrorMsg(null);
+    if (mode === 'game') {
+      setGameResults([]);
+      setSubmittedQuery(kw);
+    }
 
     try {
       if (mode === 'music') {
@@ -107,29 +108,20 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
           limit: 24,
           signal: controller.signal,
         });
-        setMusicResults(items);
-      } else if (gameSource === 'bgm-game') {
-        const res = await searchBgmGames(kw, {
-          limit: 24,
-          offset: 0,
-          signal: controller.signal,
-        });
-        setGameResults(res.items);
-      } else if (gameSource === 'itunes-game') {
-        const items = await searchItunesMobileGames(kw, {
-          limit: 24,
-          signal: controller.signal,
-        });
-        setGameResults(items);
+        if (!controller.signal.aborted) {
+          setMusicResults(items);
+          setSubmittedQuery(kw);
+        }
       } else {
-        const items = await searchSteamGames(kw, {
-          signal: controller.signal,
+        const failed = await searchGames(kw, controller.signal, (items) => {
+          setGameResults((current) => [...current, ...items]);
         });
-        setGameResults(items);
+        if (failed) {
+          setErrorMsg(failed === 3 ? '三个游戏来源暂时都无法搜索' : '部分游戏来源暂时无法搜索');
+        }
       }
-      setSubmittedQuery(kw);
     } catch (err) {
-      if ((err as Error)?.name === 'AbortError') return;
+      if (controller.signal.aborted) return;
       setErrorMsg(
         err instanceof Error ? err.message : '检索失败，请检查网络或稍后重试'
       );
@@ -154,16 +146,15 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
       return;
     }
 
-    const warm = mode === 'music' ? searchItunesMusic.has(trimmed, { country: musicCountry, limit: 24 })
-      : gameSource === 'steam' ? searchSteamGames.has(trimmed)
-      : gameSource === 'bgm-game' ? searchBgmGames.has(trimmed, { limit: 24, offset: 0 })
-      : searchItunesMobileGames.has(trimmed, { limit: 24 });
+    const warm = mode === 'music'
+      ? searchItunesMusic.has(trimmed, { country: musicCountry, limit: 24 })
+      : hasCachedGameSearch(trimmed);
     const timer = searchTimer.current = window.setTimeout(() => {
       void runSearch(trimmed);
-    }, warm ? 0 : 260);
+    }, warm ? 0 : mode === 'game' ? 200 : 260);
     return () => { clearTimeout(timer); abortRef.current?.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [composing, query, mode, musicCountry, gameSource, open]);
+  }, [composing, query, mode, musicCountry, open]);
 
   if (!open) return null;
 
@@ -194,6 +185,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
   const showingCurated = !query.trim();
   const displayedMusic = libraryResults(CURATED_MUSIC_ASSETS, submittedQuery && submittedQuery === query.trim() ? musicResults : [], query, a => [a.title, a.subtitle, ...(a.aliases || [])]);
   const displayedGames = libraryResults(CURATED_GAME_ASSETS, submittedQuery && submittedQuery === query.trim() ? gameResults : [], query, a => [a.title, a.subtitle, ...(a.aliases || [])]);
+  const gamesLoadingWithResults = mode === 'game' && loading && displayedGames.length > 0;
 
   const modalTitle =
     title ||
@@ -202,11 +194,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
   const placeholderText =
     mode === 'music'
       ? '搜歌手、乐队或专辑（如：MyGO、YOASOBI、周杰伦）...'
-      : gameSource === 'bgm-game'
-        ? '搜二游 / 主机游戏（如：原神、绝区零、P5R）...'
-        : gameSource === 'itunes-game'
-          ? '搜手游图标（如：王者、星铁、鸣潮、吃鸡）...'
-          : '搜 Steam 游戏（如：黑猴、老头环、空洞骑士）...';
+      : '搜索游戏（如：原神、空洞骑士）';
 
   return createPortal(
     <div
@@ -236,7 +224,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
               <p className="text-[11px] text-zinc-400 truncate hidden sm:block">
                 {mode === 'music'
                   ? '本地热门秒开 + iTunes 高清专辑封面检索'
-                  : '本地热门秒开 + 手游图标 / Steam / Bangumi 检索'}
+                  : '同时搜索 App Store、Steam 和 Bangumi'}
               </p>
             </div>
           </div>
@@ -250,12 +238,12 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
           </button>
         </div>
 
-        {/* Search Bar + Source Switcher */}
+        {/* Search Bar */}
         <div className="shrink-0 px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-white/8 space-y-2 bg-[#10131c]">
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (!composing && query.trim()) void runSearch(query.trim());
+              if (!loading && !composing && query.trim()) void runSearch(query.trim());
             }}
             className="relative flex items-center gap-2"
           >
@@ -291,7 +279,7 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
           </form>
 
           {/* Sub-tabs */}
-          {mode === 'music' ? (
+          {mode === 'music' && (
             <div className="flex items-center justify-between gap-2">
               <div className="inline-flex items-center gap-1 bg-black/35 p-0.5 rounded-xl border border-white/8">
                 <button
@@ -321,34 +309,6 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                 搜不到可切换 JP / CN 曲库重试
               </span>
             </div>
-          ) : (
-            <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1 bg-black/35 p-0.5 rounded-xl border border-white/8 overflow-x-auto no-scrollbar">
-                {GAME_TABS.map((tab) => {
-                  const active = gameSource === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setGameSource(tab.id)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 whitespace-nowrap transition cursor-pointer ${
-                        active
-                          ? 'bg-sky-500 text-white shadow-sm'
-                          : 'text-zinc-400 hover:text-white'
-                      }`}
-                    >
-                      {tab.id === 'itunes-game' && (
-                        <Smartphone className="w-3 h-3" />
-                      )}
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <span className="text-[11px] text-zinc-500 hidden sm:inline">
-                {GAME_TABS.find((t) => t.id === gameSource)?.hint}
-              </span>
-            </div>
           )}
         </div>
 
@@ -360,31 +320,20 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
               <span>
                 {mode === 'music'
                   ? '二次元热门乐队 / 歌手精选池（也可上方搜索全网歌手与专辑）'
-                  : '热门二游 / 手游 / PC 游戏精选池（也可上方切换来源检索）'}
+                  : '热门游戏素材'}
               </span>
             </div>
           )}
 
-          {loading && (
+          {loading && !gamesLoadingWithResults && (
             <div className="py-16 flex flex-col items-center justify-center gap-2.5 text-zinc-400">
               <Loader2 className="w-6 h-6 animate-spin text-amber-400" />
               <span className="text-xs">正在检索高清封面素材...</span>
             </div>
           )}
-          {errorMsg && (
-            <div className="py-12 text-center space-y-2">
-              <p className="text-xs text-rose-300">{errorMsg}</p>
-              <button
-                type="button"
-                onClick={() => query.trim() && void runSearch(query.trim())}
-                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/15 text-white cursor-pointer"
-              >
-                重试
-              </button>
-            </div>
-          )}
           {mode === 'music' ? (
             displayedMusic.length === 0 ? (
+              !loading && !errorMsg && submittedQuery &&
               <div className="py-14 text-center text-xs text-zinc-400">
                 未找到「{submittedQuery}」相关专辑，建议切换 JP / CN 曲库或尝试日文/英文名
               </div>
@@ -446,8 +395,9 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
               </div>
             )
           ) : displayedGames.length === 0 ? (
+            !loading && !errorMsg && submittedQuery &&
             <div className="py-14 text-center text-xs text-zinc-400">
-              未找到「{submittedQuery}」相关游戏，可以切换上方「Bangumi 游戏 / 手游图标 / Steam 游戏」Tab 试试
+              未找到「{submittedQuery}」相关游戏，试试游戏全名或英文名
             </div>
           ) : (
             <div className="grid grid-cols-6 sm:grid-cols-12 gap-2 sm:gap-3">
@@ -504,6 +454,9 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                           ★ {item.score}
                         </span>
                       ) : null}
+                      <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/80 text-white text-[10px] font-semibold">
+                        {GAME_SOURCE_LABELS[item.source]}
+                      </span>
                     </div>
                     <div className="p-2 min-w-0">
                       <div className="text-[11px] sm:text-xs font-bold text-white truncate">
@@ -516,6 +469,24 @@ export const MediaAssetLibraryModal: React.FC<MediaAssetLibraryModalProps> = ({
                   </button>
                 );
               })}
+            </div>
+          )}
+          {gamesLoadingWithResults && (
+            <div role="status" className="flex items-center justify-center gap-1.5 py-2 text-xs text-zinc-400">
+              <Loader2 className="size-3.5 animate-spin text-amber-400" />
+              正在检索其他来源
+            </div>
+          )}
+          {errorMsg && (
+            <div className="flex items-center justify-center gap-2 py-3">
+              <p className="text-xs text-rose-300">{errorMsg}</p>
+              <button
+                type="button"
+                onClick={() => query.trim() && void runSearch(query.trim())}
+                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/15 text-white cursor-pointer shrink-0"
+              >
+                重试
+              </button>
             </div>
           )}
         </div>

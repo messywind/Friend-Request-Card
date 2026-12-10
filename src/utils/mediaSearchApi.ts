@@ -318,8 +318,33 @@ async function searchSteamGamesRaw(
 
 export const searchItunesMusic = cachedSearch('searchItunesMusic', searchItunesMusicRaw);
 
-export const searchBgmGames = cachedSearch('searchBgmGames', searchBgmGamesRaw);
+const searchBgmGames = cachedSearch('searchBgmGames', searchBgmGamesRaw);
+const searchItunesMobileGames = cachedSearch('searchItunesMobileGames', searchItunesMobileGamesRaw);
+const searchSteamGames = cachedSearch('searchSteamGames', searchSteamGamesRaw);
 
-export const searchItunesMobileGames = cachedSearch('searchItunesMobileGames', searchItunesMobileGamesRaw);
+const BGM_GAME_OPTIONS = { limit: 24, offset: 0 };
+const ITUNES_GAME_OPTIONS = { limit: 24 };
 
-export const searchSteamGames = cachedSearch('searchSteamGames', searchSteamGamesRaw);
+export function hasCachedGameSearch(keyword: string) {
+  return searchBgmGames.has(keyword, BGM_GAME_OPTIONS) ||
+    searchItunesMobileGames.has(keyword, ITUNES_GAME_OPTIONS) ||
+    searchSteamGames.has(keyword);
+}
+
+export async function searchGames(
+  keyword: string,
+  signal: AbortSignal,
+  onResults: (items: GameAsset[]) => void,
+) {
+  const sources = [
+    searchItunesMobileGames(keyword, { ...ITUNES_GAME_OPTIONS, signal }),
+    searchSteamGames(keyword, { signal }),
+    searchBgmGames(keyword, { ...BGM_GAME_OPTIONS, signal }).then(({ items }) => items),
+  ];
+  const settled = await Promise.allSettled(sources.map(async (source) => {
+    const items = await source;
+    if (!signal.aborted && items.length) onResults(items);
+  }));
+  signal.throwIfAborted();
+  return settled.filter((source) => source.status === 'rejected').length;
+}

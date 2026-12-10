@@ -18,12 +18,35 @@ const VIEW_W = 800;
 const VIEW_H = 585;
 const MAX_ZOOM = 3.5;
 
+const clampZoom = (zoom: number) => Math.max(1, Math.min(MAX_ZOOM, zoom));
+
+const clampPan = (x: number, y: number, zoom: number) => {
+  const maxX = ((zoom - 1) * VIEW_W) / (2 * zoom);
+  const maxY = ((zoom - 1) * VIEW_H) / (2 * zoom);
+  return {
+    x: Math.max(-maxX, Math.min(maxX, x)),
+    y: Math.max(-maxY, Math.min(maxY, y)),
+  };
+};
+
+const INITIAL_VIEW = { zoom: 1, pan: { x: 0, y: 0 } };
+
+// Anchors sit inside the province outlines. Opposing offsets separate nearby callouts.
+const SMALL_REGION_CALLOUTS = [
+  { name: '北京市', label: '北京', x: 542.4, y: 227.2, dx: -29, dy: -21 },
+  { name: '天津市', label: '天津', x: 554, y: 241.4, dx: 29, dy: 21 },
+  { name: '上海市', label: '上海', x: 620.5, y: 356.6, dx: 33, dy: -8 },
+  { name: '香港特别行政区', label: '香港', x: 541.5, y: 498.1, dx: 30, dy: 18 },
+  { name: '澳门特别行政区', label: '澳门', x: 533.7, y: 502.5, dx: -30, dy: 18 },
+];
+
 export const ChinaSvgMap: React.FC<ChinaSvgMapProps> = ({
   selectedProvince,
   onSelectProvince,
 }) => {
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [view, setView] = useState(INITIAL_VIEW);
+  const { zoom, pan } = view;
+  const [svgWidth, setSvgWidth] = useState(VIEW_W);
   const [hovered, setHovered] = useState<string>('');
   const dragRef = useRef<{
     pointerId: number;
@@ -31,7 +54,6 @@ export const ChinaSvgMap: React.FC<ChinaSvgMapProps> = ({
     startY: number;
     originX: number;
     originY: number;
-    moved: boolean;
   } | null>(null);
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchRef = useRef<{
@@ -43,48 +65,72 @@ export const ChinaSvgMap: React.FC<ChinaSvgMapProps> = ({
   const suppressClickRef = useRef(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
-  // Block the browser's own pinch-zoom / two-finger pan so the map handles it
   useEffect(() => {
     const el = svgRef.current;
     if (!el) return;
+    setSvgWidth(el.getBoundingClientRect().width);
+    const observer = new ResizeObserver(([entry]) => setSvgWidth(entry.contentRect.width));
+    observer.observe(el);
+
+    // Keep two-finger gestures on the map while allowing a one-finger scroll at full extent.
     const onTouch = (e: TouchEvent) => {
       if (e.touches.length >= 2) e.preventDefault();
     };
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaY === 0) return;
+      e.preventDefault();
+
+      const rect = el.getBoundingClientRect();
+      const deltaUnit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? rect.height : 1;
+      const scale = Math.exp(-e.deltaY * deltaUnit * 0.002);
+      const offsetX = ((e.clientX - rect.left) / rect.width - 0.5) * VIEW_W;
+      const offsetY = ((e.clientY - rect.top) / rect.height - 0.5) * VIEW_H;
+
+      setView((current) => {
+        const nextZoom = clampZoom(current.zoom * scale);
+        if (nextZoom === current.zoom) return current;
+
+        const change = 1 / nextZoom - 1 / current.zoom;
+        return {
+          zoom: nextZoom,
+          pan: clampPan(
+            current.pan.x + offsetX * change,
+            current.pan.y + offsetY * change,
+            nextZoom
+          ),
+        };
+      });
+    };
     el.addEventListener('touchstart', onTouch, { passive: false });
     el.addEventListener('touchmove', onTouch, { passive: false });
+    el.addEventListener('wheel', onWheel, { passive: false });
     return () => {
+      observer.disconnect();
       el.removeEventListener('touchstart', onTouch);
       el.removeEventListener('touchmove', onTouch);
+      el.removeEventListener('wheel', onWheel);
     };
   }, []);
 
-  const clampPan = (nx: number, ny: number, z: number) => {
-    if (z <= 1) return { x: 0, y: 0 };
-    const maxX = ((z - 1) * VIEW_W) / (2 * z);
-    const maxY = ((z - 1) * VIEW_H) / (2 * z);
-    return {
-      x: Math.max(-maxX, Math.min(maxX, nx)),
-      y: Math.max(-maxY, Math.min(maxY, ny)),
-    };
-  };
-
   const handleZoom = (delta: number) => {
-    const next = Number(Math.max(1, Math.min(MAX_ZOOM, zoom + delta)).toFixed(2));
-    setZoom(next);
-    setPan((p) => clampPan(p.x, p.y, next));
+    setView((current) => {
+      const nextZoom = clampZoom(current.zoom + delta);
+      return { zoom: nextZoom, pan: clampPan(current.pan.x, current.pan.y, nextZoom) };
+    });
   };
 
   const handleReset = () => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
+    setView(INITIAL_VIEW);
   };
 
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     const el = e.currentTarget;
-    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pointers = pointersRef.current;
+    if (pointers.size === 0) suppressClickRef.current = false;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-    if (pointersRef.current.size === 2) {
-      const [a, b] = [...pointersRef.current.values()];
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
       const rect = el.getBoundingClientRect();
       const w = VIEW_W / zoom;
       const h = VIEW_H / zoom;
@@ -97,6 +143,7 @@ export const ChinaSvgMap: React.FC<ChinaSvgMapProps> = ({
         anchorY: (VIEW_H - h) / 2 - pan.y + ((midY - rect.top) / rect.height) * h,
       };
       dragRef.current = null;
+      suppressClickRef.current = true;
       return;
     }
 
@@ -107,7 +154,6 @@ export const ChinaSvgMap: React.FC<ChinaSvgMapProps> = ({
       startY: e.clientY,
       originX: pan.x,
       originY: pan.y,
-      moved: false,
     };
   };
 
@@ -122,18 +168,17 @@ export const ChinaSvgMap: React.FC<ChinaSvgMapProps> = ({
       const [a, b] = [...pointers.values()];
       const rect = e.currentTarget.getBoundingClientRect();
       const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
-      const nextZoom = Number(
-        Math.max(1, Math.min(MAX_ZOOM, pinch.startZoom * (dist / pinch.startDist))).toFixed(2)
-      );
+      const nextZoom = clampZoom(pinch.startZoom * (dist / pinch.startDist));
       const w = VIEW_W / nextZoom;
       const h = VIEW_H / nextZoom;
       const midX = (a.x + b.x) / 2;
       const midY = (a.y + b.y) / 2;
       const viewX = pinch.anchorX - ((midX - rect.left) / rect.width) * w;
       const viewY = pinch.anchorY - ((midY - rect.top) / rect.height) * h;
-      suppressClickRef.current = true;
-      setZoom(nextZoom);
-      setPan(clampPan((VIEW_W - w) / 2 - viewX, (VIEW_H - h) / 2 - viewY, nextZoom));
+      setView({
+        zoom: nextZoom,
+        pan: clampPan((VIEW_W - w) / 2 - viewX, (VIEW_H - h) / 2 - viewY, nextZoom),
+      });
       return;
     }
 
@@ -141,12 +186,11 @@ export const ChinaSvgMap: React.FC<ChinaSvgMapProps> = ({
     if (!d || d.pointerId !== e.pointerId || zoom <= 1) return;
     const dx = e.clientX - d.startX;
     const dy = e.clientY - d.startY;
-    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
-      d.moved = true;
-    }
+    if (!suppressClickRef.current && Math.hypot(dx, dy) <= 5) return;
+    suppressClickRef.current = true;
     const rect = e.currentTarget.getBoundingClientRect();
     const svgPerPx = VIEW_W / Math.max(1, rect.width * zoom);
-    setPan(clampPan(d.originX + dx * svgPerPx, d.originY + dy * svgPerPx, zoom));
+    setView({ zoom, pan: clampPan(d.originX + dx * svgPerPx, d.originY + dy * svgPerPx, zoom) });
   };
 
   const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -154,16 +198,11 @@ export const ChinaSvgMap: React.FC<ChinaSvgMapProps> = ({
     if (pointersRef.current.size < 2) {
       pinchRef.current = null;
     }
-    if (pointersRef.current.size > 0) return;
-    // Let the click event that follows pointerup read the gesture flags first
-    window.setTimeout(() => {
-      dragRef.current = null;
-      suppressClickRef.current = false;
-    }, 0);
+    if (dragRef.current?.pointerId === e.pointerId) dragRef.current = null;
   };
 
   const handleClickProvince = (provName: string) => {
-    if (dragRef.current?.moved || suppressClickRef.current) return;
+    if (suppressClickRef.current) return;
     onSelectProvince(provName);
   };
 
@@ -176,6 +215,7 @@ export const ChinaSvgMap: React.FC<ChinaSvgMapProps> = ({
   })();
 
   const strokeScale = 1 / Math.sqrt(zoom);
+  const mapUnitsPerPixel = VIEW_W / (Math.max(1, svgWidth) * zoom);
 
   return (
     <div className="relative rounded-2xl bg-[#0a0e17] border border-white/10 overflow-hidden select-none">
@@ -188,7 +228,10 @@ export const ChinaSvgMap: React.FC<ChinaSvgMapProps> = ({
               ? hovered
               : selectedProvince
                 ? `已选：${selectedProvince}`
-                : '点击省份选择 · 双指可缩放'}
+                : <>
+                    点选省份 · <span className="pointer-coarse:hidden">滚轮缩放</span>
+                    <span className="hidden pointer-coarse:inline">双指缩放</span>
+                  </>}
           </span>
         </div>
       </div>
@@ -199,7 +242,7 @@ export const ChinaSvgMap: React.FC<ChinaSvgMapProps> = ({
           onClick={() => handleZoom(0.75)}
           disabled={zoom >= MAX_ZOOM}
           title="放大地图（方便点选京津沪港澳）"
-          className="w-7 h-7 rounded-lg bg-black/65 hover:bg-white/15 border border-white/12 text-zinc-200 disabled:opacity-35 flex items-center justify-center transition cursor-pointer"
+          className="size-7 pointer-coarse:size-10 rounded-lg bg-black/65 hover:bg-white/15 border border-white/12 text-zinc-200 disabled:opacity-35 flex items-center justify-center transition cursor-pointer"
         >
           <ZoomIn className="w-3.5 h-3.5" />
         </button>
@@ -208,7 +251,7 @@ export const ChinaSvgMap: React.FC<ChinaSvgMapProps> = ({
           onClick={() => handleZoom(-0.75)}
           disabled={zoom <= 1}
           title="缩小地图"
-          className="w-7 h-7 rounded-lg bg-black/65 hover:bg-white/15 border border-white/12 text-zinc-200 disabled:opacity-35 flex items-center justify-center transition cursor-pointer"
+          className="size-7 pointer-coarse:size-10 rounded-lg bg-black/65 hover:bg-white/15 border border-white/12 text-zinc-200 disabled:opacity-35 flex items-center justify-center transition cursor-pointer"
         >
           <ZoomOut className="w-3.5 h-3.5" />
         </button>
@@ -217,7 +260,7 @@ export const ChinaSvgMap: React.FC<ChinaSvgMapProps> = ({
             type="button"
             onClick={handleReset}
             title="复位全图"
-            className="w-7 h-7 rounded-lg bg-black/65 hover:bg-white/15 border border-white/12 text-sky-300 flex items-center justify-center transition cursor-pointer"
+            className="size-7 pointer-coarse:size-10 rounded-lg bg-black/65 hover:bg-white/15 border border-white/12 text-sky-300 flex items-center justify-center transition cursor-pointer"
           >
             <LocateFixed className="w-3.5 h-3.5" />
           </button>
@@ -296,30 +339,66 @@ export const ChinaSvgMap: React.FC<ChinaSvgMapProps> = ({
           })}
         </g>
 
-        {/* Finger-friendly hit targets & dots for tiny municipalities (京/津/沪/港/澳) */}
         <g>
-          {CHINA_PROVINCE_PATHS.filter((p) => p.tiny).map((prov) => {
-            const isSelected = selectedProvince === prov.name;
+          {SMALL_REGION_CALLOUTS.map(({ name, label, x, y, dx, dy }) => {
+            const isSelected = selectedProvince === name;
+            const isHovered = hovered === name;
+            const labelX = x + dx * mapUnitsPerPixel;
+            const labelY = y + dy * mapUnitsPerPixel;
+            const accent = isSelected ? '#fde047' : '#7dd3fc';
             return (
               <g
-                key={`${prov.name}-hit`}
-                onClick={() => handleClickProvince(prov.name)}
+                key={name}
+                onClick={() => handleClickProvince(name)}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === 'mouse') setHovered(name);
+                }}
+                onPointerLeave={(e) => {
+                  if (e.pointerType === 'mouse') setHovered('');
+                }}
                 className="cursor-pointer"
               >
-                <circle
-                  cx={prov.labelX}
-                  cy={prov.labelY}
-                  r={10 * strokeScale}
-                  fill="transparent"
+                <line
+                  x1={x}
+                  y1={y}
+                  x2={labelX}
+                  y2={labelY}
+                  stroke={accent}
+                  strokeWidth={1}
+                  vectorEffect="non-scaling-stroke"
+                  pointerEvents="none"
                 />
                 <circle
-                  cx={prov.labelX}
-                  cy={prov.labelY}
-                  r={(isSelected ? 3.4 : 2.3) * strokeScale}
-                  fill={isSelected ? '#fde047' : '#38bdf8'}
+                  cx={x}
+                  cy={y}
+                  r={2.5 * mapUnitsPerPixel}
+                  fill={accent}
                   stroke="#0a0e17"
-                  strokeWidth={0.8 * strokeScale}
+                  strokeWidth={1}
+                  vectorEffect="non-scaling-stroke"
                 />
+                <g transform={`translate(${labelX} ${labelY}) scale(${mapUnitsPerPixel})`}>
+                  <rect x={-24} y={-22} width={48} height={44} fill="transparent" />
+                  <rect
+                    x={-23}
+                    y={-16}
+                    width={46}
+                    height={32}
+                    rx={9}
+                    fill={isSelected ? '#075985' : isHovered ? '#16405e' : '#10243a'}
+                    stroke={isSelected || isHovered ? accent : '#4a789b'}
+                  />
+                  <text
+                    y={0.5}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fontSize={13}
+                    fontWeight={700}
+                    fill="#f0f9ff"
+                  >
+                    {label}
+                  </text>
+                </g>
               </g>
             );
           })}
@@ -327,24 +406,17 @@ export const ChinaSvgMap: React.FC<ChinaSvgMapProps> = ({
 
         {/* Province Short Labels */}
         <g pointerEvents="none">
-          {CHINA_PROVINCE_PATHS.map((prov) => {
+          {CHINA_PROVINCE_PATHS.filter((prov) => !prov.tiny).map((prov) => {
             const isSelected = selectedProvince === prov.name;
-            const fontSize = (prov.tiny ? 8.5 : 10) * strokeScale;
             return (
               <text
                 key={`${prov.name}-lbl`}
                 x={prov.labelX}
-                y={prov.labelY + (prov.tiny ? -4 * strokeScale : 3 * strokeScale)}
+                y={prov.labelY + 3 * strokeScale}
                 textAnchor="middle"
-                fontSize={fontSize}
+                fontSize={10 * strokeScale}
                 fontWeight={isSelected ? 800 : 600}
-                fill={
-                  isSelected
-                    ? '#ffffff'
-                    : prov.tiny
-                      ? '#bae6fd'
-                      : 'rgba(226, 232, 240, 0.78)'
-                }
+                fill={isSelected ? '#ffffff' : 'rgba(226, 232, 240, 0.78)'}
                 style={{
                   paintOrder: 'stroke',
                   stroke: 'rgba(10, 14, 23, 0.88)',

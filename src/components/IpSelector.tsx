@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Check,
@@ -84,6 +84,8 @@ const ChinaSvgMap = lazy(() =>
 const shortProvinceName = (name: string) =>
   name.replace(/(省|市|壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区)$/, '');
 
+const MAP_QUICK_PROVINCES = ['北京市', '天津市', '上海市', '香港特别行政区', '澳门特别行政区'];
+
 interface DomesticMapModalProps {
   open: boolean;
   initialProvince: string;
@@ -103,6 +105,23 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
   const [keyword, setKeyword] = useState('');
   const [selectedProv, setSelectedProv] = useState(initialProvince);
   const [selectedCity, setSelectedCity] = useState(initialCity);
+  const [provincePickCount, setProvincePickCount] = useState(0);
+  const scrollBodyRef = useRef<HTMLDivElement>(null);
+  const cityTrayRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useLayoutEffect(() => {
+    const body = scrollBodyRef.current;
+    const tray = cityTrayRef.current;
+    if (!provincePickCount || !body || !tray) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      const offset = tray.getBoundingClientRect().top - body.getBoundingClientRect().top;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      body.scrollTo({ top: body.scrollTop + offset - 12, behavior: reduceMotion ? 'instant' : 'smooth' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [provincePickCount]);
 
   useEffect(() => {
     if (!open) return;
@@ -149,7 +168,7 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
           province: p.name,
           city: '',
           label: shortProvinceName(p.name),
-          sub: `${p.name}（仅选省份）`,
+          sub: `${p.name} · 可继续选择城市`,
         });
       }
       for (const c of p.cities) {
@@ -169,10 +188,15 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
   if (!open) return null;
 
   const handlePickProvince = (provName: string) => {
+    if (keyword.trim()) {
+      searchInputRef.current?.blur();
+      setKeyword('');
+    }
     setSelectedProv(provName);
     if (provName !== selectedProv) {
       setSelectedCity('');
     }
+    setProvincePickCount((count) => count + 1);
   };
 
   const handlePickCityImmediate = (provName: string, cityName: string) => {
@@ -248,11 +272,12 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
+              ref={searchInputRef}
               type="text"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder="搜索省份或城市（如：杭州、成都、广东、沪）..."
-              className="w-full rounded-xl bg-[#181c28] border border-white/12 pl-9 pr-8 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-sky-400"
+              className="w-full rounded-xl bg-[#181c28] border border-white/12 pl-9 pr-8 py-2 text-xs pointer-coarse:text-base text-white placeholder:text-zinc-500 focus:outline-none focus:border-sky-400"
             />
             {keyword && (
               <button
@@ -294,7 +319,7 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 sm:px-4 py-3 space-y-3">
+        <div ref={scrollBodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain [overflow-anchor:none] px-3.5 sm:px-4 py-3 space-y-3">
           {keyword.trim() ? (
             searchMatches.length === 0 ? (
               <div className="py-10 text-center text-xs text-zinc-500">
@@ -309,9 +334,10 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
                     <button
                       key={`${item.province}-${item.city}`}
                       type="button"
-                      onClick={() =>
-                        handlePickCityImmediate(item.province, item.city)
-                      }
+                      onClick={() => {
+                        if (item.city) handlePickCityImmediate(item.province, item.city);
+                        else handlePickProvince(item.province);
+                      }}
                       className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
                         active
                           ? 'bg-sky-500/20 border-sky-400 text-white'
@@ -328,18 +354,33 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
               </div>
             )
           ) : viewMode === 'map' ? (
-            <Suspense
-              fallback={
-                <div className="aspect-[800/585] rounded-2xl bg-[#0a0e17] border border-white/10 flex items-center justify-center text-xs text-zinc-400">
-                  正在加载中国地图...
-                </div>
-              }
-            >
-              <ChinaSvgMap
-                selectedProvince={selectedProv}
-                onSelectProvince={handlePickProvince}
-              />
-            </Suspense>
+            <div className="space-y-2">
+              <div role="group" aria-label="快捷选择小地区" className="grid grid-cols-5 gap-1.5">
+                {MAP_QUICK_PROVINCES.map((province) => (
+                  <button
+                    key={province}
+                    type="button"
+                    aria-pressed={selectedProv === province}
+                    onClick={() => handlePickProvince(province)}
+                    className="min-h-8 pointer-coarse:min-h-11 rounded-lg border border-white/10 bg-white/5 text-xs font-semibold text-zinc-200 hover:bg-white/12 aria-pressed:border-sky-300 aria-pressed:bg-sky-500 aria-pressed:text-white cursor-pointer"
+                  >
+                    {shortProvinceName(province)}
+                  </button>
+                ))}
+              </div>
+              <Suspense
+                fallback={
+                  <div className="aspect-[800/585] rounded-2xl bg-[#0a0e17] border border-white/10 flex items-center justify-center text-xs text-zinc-400">
+                    正在加载中国地图...
+                  </div>
+                }
+              >
+                <ChinaSvgMap
+                  selectedProvince={selectedProv}
+                  onSelectProvince={handlePickProvince}
+                />
+              </Suspense>
+            </div>
           ) : (
             <div className="space-y-3">
               {CHINA_REGION_ORDER.map((region) => {
@@ -359,7 +400,7 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
                             key={tile.province}
                             type="button"
                             onClick={() => handlePickProvince(tile.province)}
-                            className={`py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer truncate ${
+                            className={`py-2 px-2 pointer-coarse:min-h-11 rounded-xl text-xs font-bold border transition cursor-pointer truncate ${
                               isSelected
                                 ? 'bg-sky-500 border-sky-300 text-white shadow-sm'
                                 : 'bg-white/5 border-white/10 text-zinc-200 hover:bg-white/12'
@@ -378,7 +419,7 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
 
           {/* City Selection Tray for Selected Province */}
           {!keyword.trim() && activeProvObj && (
-            <div className="rounded-2xl bg-[#161b27] border border-sky-400/30 p-3 space-y-2.5">
+            <div ref={cityTrayRef} className="rounded-2xl bg-[#161b27] border border-sky-400/30 p-3 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-white">
                   <MapPin className="w-3.5 h-3.5 text-sky-400" />
@@ -393,7 +434,7 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handlePickCityImmediate(activeProvObj.name, '')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer flex items-center gap-1 ${
+                  className={`px-3 py-1.5 pointer-coarse:min-h-11 rounded-lg text-xs font-bold border transition cursor-pointer flex items-center gap-1 ${
                     selectedCity === ''
                       ? 'bg-sky-500 border-sky-300 text-white shadow-sm'
                       : 'bg-white/6 border-white/12 text-zinc-200 hover:bg-sky-500/20 hover:border-sky-400/50'
@@ -411,7 +452,7 @@ const DomesticMapModal: React.FC<DomesticMapModalProps> = ({
                       onClick={() =>
                         handlePickCityImmediate(activeProvObj.name, city)
                       }
-                      className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
+                      className={`px-2.5 py-1.5 pointer-coarse:min-h-11 rounded-lg text-xs font-medium border transition cursor-pointer ${
                         active
                           ? 'bg-amber-400 border-amber-300 text-black font-bold shadow-sm'
                           : 'bg-black/35 border-white/10 text-zinc-200 hover:bg-white/12 hover:text-white'
