@@ -13,7 +13,7 @@ AI Coding Agent specification and project invariants for `Friend-Request-Card`. 
 
 ## 2. Card Versioning & Promo Footer Protocol (Mandatory)
 
-- **Single Source of Truth**: `CARD_VERSION` in `src/constants/version.ts` (currently `'ver 1.1'`), rendered at the **bottom-left corner** of both Poster and Mobile Long-Card footers in `src/components/CardCanvas.tsx`.
+- **Single Source of Truth**: `CARD_VERSION` in `src/constants/version.ts` (currently `'ver 1.5'`), rendered at the **bottom-left corner** of both Poster and Mobile Long-Card footers in `src/components/CardCanvas.tsx`.
 - **Promo QR Footer**: Bottom-right corner of both Poster and Mobile footers renders the "做同款" vector QR (`src/components/PromoQrCode.tsx`) and display URL resolved by `getPromoSiteUrl()` (`src/constants/site.ts`, preferring `VITE_SITE_URL` and falling back to `window.location.origin`).
 - **When to Bump**: Increment `CARD_VERSION` (e.g., `ver 1.1` for notable feature/theme additions, `ver 2.0` for major architectural or layout overhauls) whenever delivering a major update. Keep minor bugfixes/typo tweaks on the current version unless requested.
 
@@ -32,7 +32,7 @@ All required-field checks live in `src/utils/validation.ts` and block PNG export
 6. **出生日期 (`birthDate`)** — **Required**. Auto-derives age, 2-digit birth year (`"01"`), and zodiac (`src/data/locations.ts`). Supports toggling display between `"01"` (年份后两位) and `"25岁"` (周岁年龄), plus `"展示星座"` checkbox.
 7. **四周兴趣模块 (`modules`: `我看`, `我听`, `我推`, `我玩`)** — Individually optional, but **at least 2 enabled non-empty modules** are required.
    - English subtitle for `我看` is strictly `"ANIME"` (`我听`: `"DISCOGRAPHY"`, `我推`: `"MY OSHI"`, `我玩`: `"GAMING"`).
-   - Every card item must support in-place image replacement (`换图` / clicking thumbnail), inline title editing, `cover`/`contain` fit toggle, reordering, and custom image upload.
+   - Every card item must support in-place image replacement (`换图` / clicking thumbnail), inline title editing, per-image zoom and positioning (`调整图片`), reordering, and custom image upload. Keep the saved `cover`/`contain` framing as the baseline for existing drafts.
 8. **照片展示 (`photos`)** — **Optional** (`<= 6` photos). Measures natural `width / height` ratio on upload/replace and renders proportional equal-height justified flex rows (`chunkPhotoRows`). Auto-hides completely on the card when empty.
 9. **雷点介绍 (`thunderPoints`)** — **Required** (`<= 120` chars, with quick-insert tags).
 10. **补充说明 (`supplement`)** — **Optional** (`<= 150` chars). Auto-hides completely on the card when empty.

@@ -38,6 +38,8 @@ export interface MediaCardItem {
   image: string;
   enabled: boolean;
   fit?: 'cover' | 'contain';
+  zoom?: number; // Percentage relative to the item's default framing.
+  imageOffset?: { x: number; y: number }; // Percentages of the frame width and height.
 }
 
 export interface InterestModule {

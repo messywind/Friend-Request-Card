@@ -1,0 +1,98 @@
+/* This local subset contains the Chinese characters used by the card section headings. */
+@font-face {
+  font-family: 'Card Heading Noto Sans SC';
+  src: url('/fonts/card-headings/notosanssc-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+[data-card-theme] {
+  --card-note-cjk-serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'SimSun', Georgia, serif;
+  --card-note-rounded: ui-rounded, 'Yuanti SC', 'YouYuan', var(--font-sans);
+}
+
+[data-card-theme='genshin'],
+[data-card-theme='honor'],
+[data-card-theme='astral'],
+[data-card-theme='avemujica'] {
+  --card-section-caption-font: var(--font-serif);
+  --card-note-body-font: var(--card-note-cjk-serif);
+}
+
+[data-card-theme='bandori'],
+[data-card-theme='schale'] {
+  --card-section-caption-font: var(--font-tech);
+  --card-note-body-font: var(--card-note-rounded);
+}
+
+[data-card-theme='schale'] {
+  --card-section-caption-font: var(--font-mono);
+}
+
+[data-card-theme='arknights'],
+[data-card-theme='valorant'],
+[data-card-theme='delta'],
+[data-card-theme='endfield'],
+[data-card-theme='zzz'] {
+  --card-note-body-font: var(--font-tech);
+}
+
+[data-card-theme='zzz'],
+[data-card-theme='phantom'] {
+  --card-section-caption-font: var(--font-tech);
+  --card-section-caption-style: italic;
+}
+
+.card-section-heading {
+  font-family: 'Card Heading Noto Sans SC', var(--font-sans);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.card-section-caption {
+  font-family: var(--card-section-caption-font, var(--font-mono));
+  font-size: 11px;
+  font-style: var(--card-section-caption-style, normal);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.card-module-header-narrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: 4px;
+}
+
+.card-module-header-narrow > div {
+  display: contents;
+}
+
+.card-module-header-narrow > div > :first-child {
+  grid-area: 1 / 1;
+  justify-self: start;
+}
+
+.card-module-header-narrow > div > span:first-child {
+  padding-inline: 8px;
+}
+
+.card-module-header-narrow > span {
+  grid-area: 1 / 2;
+}
+
+.card-module-header-narrow .card-section-caption {
+  grid-area: 2 / 1 / auto / -1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.card-section-body {
+  font-family: var(--card-note-body-font, var(--font-sans));
+}
+
+.card-footer-signature {
+  font-size: 14px;
+}

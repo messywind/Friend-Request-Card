@@ -24,6 +24,7 @@ import { BrandLogo } from './BrandLogo';
 import { GenderIcon } from './GenderIcon';
 import { QqLogoIcon, WechatLogoIcon } from './SocialIcons';
 import { PromoQrCode } from './PromoQrCode';
+import { MediaItemImage } from './MediaItemImage';
 import { CARD_VERSION } from '../constants/version';
 import { formatPromoDisplayUrl, getPromoSiteUrl } from '../constants/site';
 
@@ -531,8 +532,10 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
   renderMode = 'poster',
 }) => {
   const isMobile = renderMode === 'mobile';
+  const sectionHeadingClass = `card-section-heading leading-tight ${isMobile ? 'text-base' : 'text-lg'}`;
   const t = THEME_TOKENS[state.theme];
   const birth = deriveBirthInfo(state.birthDate);
+  const footerNickname = state.nickname.trim();
 
   const mbtiComplete = state.mbti.every((v) => v !== null)
     ? state.mbti.join('')
@@ -836,25 +839,27 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
   };
 
   // Module Header Renderer
-  const renderModuleHeader = (mod: InterestModule, index: number) => {
+  const renderModuleHeader = (mod: InterestModule, index: number, narrowMobile: boolean) => {
     const chars = Array.from(mod.label);
+    const headerClass = narrowMobile ? 'card-module-header-narrow' : '';
+    const number = `0${index + 1}`;
 
     if (state.theme === 'arknights') {
       return (
-        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-white/10">
+        <div className={`relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-white/10 ${headerClass}`}>
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1.5 pl-2.5 pr-3 py-1 bg-[#202632] border-l-[3px] border-[#00B2FF] text-white shrink-0">
               {MODULE_ICONS[mod.key]}
-              <span className="text-sm font-black tracking-wider leading-none whitespace-nowrap">
+              <span className={sectionHeadingClass}>
                 {mod.label}
               </span>
             </span>
-            <span className="text-[10px] font-mono-tech font-bold tracking-wider text-[#38BDF8] whitespace-nowrap truncate">
+            <span className="card-section-caption text-[#38BDF8] whitespace-nowrap truncate">
               {mod.enLabel}
             </span>
           </div>
           <span className="text-[9.5px] font-mono-tech font-bold text-zinc-400 whitespace-nowrap shrink-0">
-            PRTS // 0{index + 1}
+            {narrowMobile ? number : `PRTS // ${number}`}
           </span>
         </div>
       );
@@ -862,20 +867,20 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
     if (state.theme === 'honor') {
       return (
-        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#E5BC6E]/25">
+        <div className={`relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#E5BC6E]/25 ${headerClass}`}>
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#233152] via-[#1B2642] to-[#302416] border border-[#E5BC6E]/80 text-[#FCE5B2] shadow-[0_3px_12px_rgba(0,0,0,0.35)] shrink-0">
               <span className="text-[#E5BC6E] text-[10px] leading-none">◆</span>
-              <span className="text-sm font-black tracking-wider leading-none whitespace-nowrap">
+              <span className={sectionHeadingClass}>
                 {mod.label}
               </span>
             </span>
-            <span className="text-[10px] font-tech font-bold tracking-widest text-[#E5BC6E]/90 whitespace-nowrap truncate">
+            <span className="card-section-caption text-[#E5BC6E]/90 whitespace-nowrap truncate">
               {mod.enLabel}
             </span>
           </div>
           <span className="text-[10px] font-mono-tech font-bold text-[#E5BC6E]/75 whitespace-nowrap shrink-0">
-            ◆ 0{index + 1}
+            ◆ {number}
           </span>
         </div>
       );
@@ -883,20 +888,20 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
     if (state.theme === 'valorant') {
       return (
-        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#ECE8E1]/15">
+        <div className={`relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#ECE8E1]/15 ${headerClass}`}>
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#FF4655] text-white border-r-2 border-[#ECE8E1] shrink-0">
               {MODULE_ICONS[mod.key]}
-              <span className="text-sm font-black tracking-wider leading-none whitespace-nowrap">
+              <span className={sectionHeadingClass}>
                 {mod.label}
               </span>
             </span>
-            <span className="text-[10px] font-tech font-bold tracking-widest text-[#ECE8E1]/85 whitespace-nowrap truncate">
+            <span className="card-section-caption text-[#ECE8E1]/85 whitespace-nowrap truncate">
               // {mod.enLabel}
             </span>
           </div>
           <span className="text-[10px] font-mono-tech font-bold text-[#FF4655] whitespace-nowrap shrink-0">
-            0{index + 1}
+            {number}
           </span>
         </div>
       );
@@ -904,20 +909,20 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
     if (state.theme === 'delta') {
       return (
-        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#00F59B]/20">
+        <div className={`relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#00F59B]/20 ${headerClass}`}>
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-[#00F59B] text-[#07130E] shrink-0">
               <span className="text-[10px] font-black leading-none">▲</span>
-              <span className="text-sm font-black tracking-wider leading-none whitespace-nowrap">
+              <span className={sectionHeadingClass}>
                 {mod.label}
               </span>
             </span>
-            <span className="text-[10px] font-mono-tech font-bold tracking-wider text-[#00F59B]/85 whitespace-nowrap truncate">
+            <span className="card-section-caption text-[#00F59B]/85 whitespace-nowrap truncate">
               {mod.enLabel}
             </span>
           </div>
           <span className="text-[9.5px] font-mono-tech font-bold text-[#73968A] whitespace-nowrap shrink-0">
-            SEC-0{index + 1}
+            {narrowMobile ? number : `SEC-${number}`}
           </span>
         </div>
       );
@@ -925,15 +930,15 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
     if (state.theme === 'genshin') {
       return (
-        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#D3BC8E]/45">
+        <div className={`relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#D3BC8E]/45 ${headerClass}`}>
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#3B4255] border border-[#D3BC8E] text-[#FAF3E3] shadow-[0_3px_10px_rgba(59,66,85,0.2)] shrink-0">
               <span className="text-[#E6C886] text-xs leading-none">✦</span>
-              <span className="text-sm font-black tracking-wider leading-none whitespace-nowrap">
+              <span className={sectionHeadingClass}>
                 {mod.label}
               </span>
             </span>
-            <span className="text-[10px] font-astral font-bold tracking-widest text-[#9C7D46] whitespace-nowrap truncate">
+            <span className="card-section-caption text-[#9C7D46] whitespace-nowrap truncate">
               {mod.enLabel}
             </span>
           </div>
@@ -947,21 +952,21 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
     if (state.theme === 'zzz') {
       return (
-        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-white/10">
+        <div className={`relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-white/10 ${headerClass}`}>
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#D8FA00] text-[#111215] border-2 border-[#111215] shadow-[0_3px_0_#FF5500] shrink-0">
               {MODULE_ICONS[mod.key]}
-              <span className="text-base sm:text-lg font-black tracking-tight leading-none whitespace-nowrap">
+              <span className={sectionHeadingClass}>
                 {mod.label}
               </span>
             </span>
-            <span className="text-[9.5px] font-tech font-bold italic tracking-normal text-zinc-300 whitespace-nowrap truncate">
+            <span className="card-section-caption text-zinc-300 whitespace-nowrap truncate">
               {mod.enLabel}
             </span>
           </div>
           <span className="inline-flex items-center gap-1 text-[9.5px] font-mono-tech font-bold text-[#FF5500] whitespace-nowrap shrink-0">
             <span className="w-1.5 h-1.5 rounded-full bg-[#FF5500]" />
-            CH.0{index + 1}
+            {narrowMobile ? number : `CH.${number}`}
           </span>
         </div>
       );
@@ -969,24 +974,24 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
     if (state.theme === 'phantom') {
       return (
-        <div className="relative z-10 flex items-end justify-between gap-2 mb-3 pb-2 border-b border-white/15">
-          <div className="flex items-end gap-2">
+        <div className={`relative z-10 flex items-end justify-between gap-2 mb-3 pb-2 border-b border-white/15 ${headerClass}`}>
+          <div className="flex items-end gap-2 min-w-0">
             <div className="inline-flex items-center select-none shrink-0 -mt-1">
               <span className="w-8 h-8 bg-[#E60012] text-white border-2 border-white text-lg font-black flex items-center justify-center -rotate-4 -skew-x-6 shadow-[2px_2px_0_#000]">
-                {chars[0] || mod.label}
+                <span className="card-section-heading leading-none">{chars[0] || mod.label}</span>
               </span>
               {chars[1] && (
                 <span className="w-9 h-9 -ml-1 bg-white text-black border-2 border-black text-xl leading-none font-black flex items-center justify-center rotate-3 -skew-x-6 shadow-[3px_3px_0_#E60012]">
-                  {chars[1]}
+                  <span className="card-section-heading leading-none">{chars[1]}</span>
                 </span>
               )}
             </div>
-            <span className="text-[10.5px] font-black italic font-tech tracking-wider text-rose-300 whitespace-nowrap pb-0.5">
+            <span className="card-section-caption text-rose-300 truncate pb-0.5">
               {mod.enLabel}
             </span>
           </div>
-          <span className="text-[10px] font-mono-tech text-zinc-400 whitespace-nowrap">
-            0{index + 1}
+          <span className="text-[10px] font-mono-tech text-zinc-400 whitespace-nowrap shrink-0">
+            {number}
           </span>
         </div>
       );
@@ -994,15 +999,15 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
     if (state.theme === 'bandori') {
       return (
-        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#FF3B7F]/15">
+        <div className={`relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#FF3B7F]/15 ${headerClass}`}>
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1.5 pl-2.5 pr-3.5 py-1 rounded-full bg-gradient-to-r from-[#FF3B7F] to-[#FF6FA5] text-white shadow-[0_4px_12px_rgba(255,59,127,0.25)] shrink-0">
               <span className="text-[#FFE066] text-sm leading-none">★</span>
-              <span className="text-base font-black tracking-wide leading-none whitespace-nowrap">
+              <span className={sectionHeadingClass}>
                 {mod.label}
               </span>
             </span>
-            <span className="text-[10px] font-mono-tech font-bold text-[#D63372] whitespace-nowrap truncate">
+            <span className="card-section-caption text-[#D63372] whitespace-nowrap truncate">
               {mod.enLabel}
             </span>
           </div>
@@ -1013,15 +1018,15 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
     if (state.theme === 'avemujica') {
       return (
-        <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#C9A66B]/22">
+        <div className={`relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#C9A66B]/22 ${headerClass}`}>
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#881337] via-[#9F1239] to-[#6B102B] border border-[#C9A66B]/55 text-[#FAF0DC] shrink-0">
               <span className="text-[#C9A66B] text-xs">☾</span>
-              <span className="text-sm font-astral font-black tracking-wider whitespace-nowrap">
+              <span className={sectionHeadingClass}>
                 {mod.label}
               </span>
             </span>
-            <span className="text-[10px] font-astral tracking-widest text-[#C9A66B]/90 whitespace-nowrap truncate">
+            <span className="card-section-caption text-[#C9A66B]/90 whitespace-nowrap truncate">
               {mod.enLabel}
             </span>
           </div>
@@ -1033,10 +1038,10 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     }
 
     return (
-      <div className="relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-current/10">
+      <div className={`relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-current/10 ${headerClass}`}>
         <div className="flex items-center gap-2 min-w-0">
           <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1 text-sm font-black tracking-wide whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1 whitespace-nowrap shrink-0 ${
               t.headerBadgeBg
             } ${t.headerBadgeText} ${
               state.theme === 'schale'
@@ -1048,11 +1053,11 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           >
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
               {MODULE_ICONS[mod.key]}
-              <span>{mod.label}</span>
+              <span className={sectionHeadingClass}>{mod.label}</span>
             </span>
           </span>
           <span
-            className={`text-[10px] font-mono-tech tracking-wider whitespace-nowrap truncate ${t.textMuted}`}
+            className={`card-section-caption whitespace-nowrap truncate ${t.textMuted}`}
           >
             {mod.enLabel}
           </span>
@@ -1061,7 +1066,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
         <span
           className={`text-[10px] font-mono-tech font-bold whitespace-nowrap shrink-0 ${t.textMuted}`}
         >
-          0{index + 1}
+          {number}
         </span>
       </div>
     );
@@ -1140,7 +1145,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           </span>
         )}
 
-        {renderModuleHeader(mod, index)}
+        {renderModuleHeader(mod, index, isMobile && narrowHalf)}
 
         <div
           className={`relative z-10 flex-1 flex flex-wrap items-start justify-center content-center ${
@@ -1164,17 +1169,13 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                       : t.cardTileBg
                   } ${t.cardTileBorder} ${getItemFrameShape()}`}
                 >
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    crossOrigin={item.image.startsWith('data:') ? undefined : 'anonymous'}
-                    className={`w-full h-full ${
-                      item.fit === 'contain'
-                        ? 'object-contain p-1.5'
-                        : mod.aspect === 'avatar'
-                          ? 'object-cover object-top'
-                          : 'object-cover'
-                    }`}
+                  <MediaItemImage
+                    key={item.image}
+                    item={item}
+                    frameRatio={isPoster ? 3 / 4 : 1}
+                    alignTop={mod.aspect === 'avatar'}
+                    containPadding="p-1.5"
+                    forExport
                   />
                 </div>
                 <div
@@ -1238,6 +1239,9 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
     const rows = chunkPhotoRows(state.photos, isMobile);
     const isSingle = state.photos.length === 1;
+    const photoCaptionClass = `card-section-body font-bold leading-tight text-white drop-shadow ${
+      isMobile ? 'text-sm' : 'text-[15px]'
+    }`;
 
     return (
       <div
@@ -1256,7 +1260,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
       >
         <div className="flex items-center justify-between gap-2">
           <div
-            className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-black whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1 whitespace-nowrap ${
               t.headerBadgeBg
             } ${t.headerBadgeText} ${
               state.theme === 'endfield' || state.theme === 'phantom'
@@ -1264,8 +1268,9 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                 : 'rounded-full'
             }`}
           >
-            <Camera className="w-3.5 h-3.5 shrink-0" />
-            <span>照片展示 // GALLERY</span>
+            <Camera className="size-4 shrink-0" />
+            <span className={sectionHeadingClass}>照片展示</span>
+            <span className="card-section-caption">// GALLERY</span>
           </div>
           <span className={`text-[10px] font-mono-tech whitespace-nowrap ${t.textMuted}`}>
             {state.photos.length} {state.photos.length > 1 ? 'MOMENTS' : 'MOMENT'}
@@ -1292,7 +1297,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
               />
               {state.photos[0].caption.trim() && (
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-3 py-1.5">
-                  <span className="text-[11px] font-bold text-white drop-shadow">
+                  <span className={photoCaptionClass}>
                     {state.photos[0].caption}
                   </span>
                 </div>
@@ -1322,7 +1327,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                       />
                       {photo.caption.trim() && (
                         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-2 py-1">
-                          <span className="text-[10px] font-bold text-white drop-shadow line-clamp-1">
+                          <span className={`${photoCaptionClass} line-clamp-1`}>
                             {photo.caption}
                           </span>
                         </div>
@@ -1345,9 +1350,13 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     }
 
     const isOrbit = state.layoutMode === 'orbit' || isMobile;
+    const noteBodyClass = `card-section-body min-w-0 flex-1 wrap-anywhere leading-relaxed ${
+      isMobile ? 'text-base' : 'text-[17px]'
+    } ${t.textPrimary}`;
 
     if (key === 'thunder') {
-      if (!state.thunderPoints.trim()) return null;
+      const thunderPoints = state.thunderPoints.trim();
+      if (!thunderPoints) return null;
       return (
         <div
           key="thunder"
@@ -1369,7 +1378,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           )}
           <div className={`flex ${isMobile ? 'flex-col gap-2' : 'flex-row items-start gap-3'}`}>
             <div
-              className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-black shrink-0 self-start whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1 shrink-0 self-start whitespace-nowrap ${
                 t.thunderTitle
               } ${
                 state.theme === 'endfield' || state.theme === 'phantom'
@@ -1377,16 +1386,11 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                   : 'rounded-full'
               }`}
             >
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span className="whitespace-nowrap">雷点预警 // BOUNDARY</span>
+              <AlertTriangle className="size-4 shrink-0" />
+              <span className={sectionHeadingClass}>雷点预警</span>
+              <span className="card-section-caption">// BOUNDARY</span>
             </div>
-            <p
-              className={`text-xs sm:text-[13px] leading-relaxed font-medium break-words flex-1 ${
-                state.thunderPoints.trim() ? t.textPrimary : `${t.textMuted} italic`
-              }`}
-            >
-              {state.thunderPoints.trim() || '暂未填写雷点介绍（必填项，请在编辑栏补充）'}
-            </p>
+            <p className={`${noteBodyClass} font-bold`}>{thunderPoints}</p>
           </div>
         </div>
       );
@@ -1413,7 +1417,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
         >
           <div className={`flex ${isMobile ? 'flex-col gap-2' : 'flex-row items-start gap-3'}`}>
             <div
-              className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-black shrink-0 self-start whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1 shrink-0 self-start whitespace-nowrap ${
                 t.headerBadgeBg
               } ${t.headerBadgeText} ${
                 state.theme === 'endfield' || state.theme === 'phantom'
@@ -1421,12 +1425,11 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                   : 'rounded-full'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span className="whitespace-nowrap">补充档案 // EXTRA</span>
+              <Sparkles className="size-4 shrink-0" />
+              <span className={sectionHeadingClass}>补充档案</span>
+              <span className="card-section-caption">// EXTRA</span>
             </div>
-            <p className={`text-xs sm:text-[13px] leading-relaxed break-words flex-1 ${t.textSecondary}`}>
-              {state.supplement}
-            </p>
+            <p className={`${noteBodyClass} font-semibold`}>{state.supplement}</p>
           </div>
         </div>
       );
@@ -1547,6 +1550,15 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     );
   };
 
+  const renderFooterSignature = () => (
+    <div className={`card-section-caption card-footer-signature flex min-w-0 items-center gap-2 ${t.textPrimary}`}>
+      <span className="shrink-0 rounded-md bg-current/10 px-2 py-0.5 whitespace-nowrap">
+        {CARD_VERSION}
+      </span>
+      {footerNickname && <span className="min-w-0 truncate">@{footerNickname}</span>}
+    </div>
+  );
+
   // ============================================================================
   // DEDICATED MOBILE VERTICAL LONG-CARD STAGE (renderMode === 'mobile')
   // ============================================================================
@@ -1554,6 +1566,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
     return (
       <div
         ref={cardRef}
+        data-card-theme={state.theme}
         className={`relative overflow-hidden p-4 transition-colors duration-300 w-full ${
           t.rootBg
         } ${t.outerBorder} ${
@@ -1785,17 +1798,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
             );
           })()}
 
-          <div className="flex items-center justify-between gap-2 text-[9px] font-mono-tech opacity-75">
-            <div className="inline-flex items-center gap-1.5 min-w-0 whitespace-nowrap">
-              <span className="px-1.5 py-0.5 rounded bg-current/10 font-bold">
-                {CARD_VERSION}
-              </span>
-              <span className="truncate font-semibold">星結帖 ホシムスビ·扩列卡</span>
-            </div>
-            <span className={`truncate ${t.textMuted}`}>
-              {state.nickname.trim() ? `@${state.nickname.trim()}` : 'HOSHIMUSUBI'}
-            </span>
-          </div>
+          {renderFooterSignature()}
         </footer>
       </div>
     );
@@ -1896,6 +1899,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
   return (
     <div
       ref={cardRef}
+      data-card-theme={state.theme}
       style={{ width: '940px' }}
       className={`relative overflow-hidden p-7 transition-colors duration-300 ${
         t.rootBg
@@ -1999,17 +2003,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
 
       {/* Bottom Footer Signature: Bottom-Left Version Badge + High-Tension Promo QR CTA */}
       <footer className="relative z-10 mt-5 pt-4 border-t border-current/12 flex items-center justify-between gap-4">
-        <div className="flex flex-col gap-1 min-w-0 opacity-75">
-          <span className="inline-flex items-center gap-2 text-[10px] font-mono-tech whitespace-nowrap">
-            <span className="px-2 py-0.5 rounded-md bg-current/10 font-bold tracking-wider">
-              {CARD_VERSION}
-            </span>
-            <span className="font-semibold">星結帖 ホシムスビ·扩列卡 // HOSHIMUSUBI</span>
-          </span>
-          <span className={`text-[10px] font-mono-tech whitespace-nowrap ${t.textMuted}`}>
-            {state.nickname.trim() ? `CARD OWNER · @${state.nickname.trim()}` : 'READY FOR CONNECTION'}
-          </span>
-        </div>
+        {renderFooterSignature()}
 
         {(() => {
           const promoUrl = getPromoSiteUrl();

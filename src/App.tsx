@@ -7,7 +7,9 @@ import {
   Columns2,
   Download,
   Edit3,
+  ExternalLink,
   Eye,
+  Github,
   GripVertical,
   Loader2,
   Maximize2,
@@ -15,6 +17,7 @@ import {
   Monitor,
   PanelLeftClose,
   PanelLeftOpen,
+  ShieldCheck,
   Smartphone,
   Users,
   X,
@@ -203,6 +206,7 @@ export const App: React.FC = () => {
   const editorPaneRef = useRef<HTMLDivElement | null>(null);
   const previewPaneRef = useRef<HTMLDivElement | null>(null);
   const exportRef = useRef<HTMLDivElement | null>(null);
+  const aboutDialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     if (!ready || previous.current === state) return;
@@ -503,29 +507,14 @@ export const App: React.FC = () => {
             <div className="hidden sm:block">
               <BrandLogo variant="navbar" />
             </div>
-            <div className="hidden md:block h-5 w-px bg-white/12" />
-            <div className="hidden md:flex items-center gap-2.5 min-w-0">
-              <div className="min-w-0 leading-tight">
-                <p className="text-xs font-bold text-zinc-200 truncate">
-                  星結帖 ホシムスビ·扩列卡
-                </p>
-                <p className="text-[11px] font-medium text-zinc-400 truncate mt-0.5">
-                  作者：M355yW1nd
-                </p>
-              </div>
-              <a
-                href="https://github.com/messywind/Friend-Request-Card"
-                target="_blank"
-                rel="noopener noreferrer"
-                title="GitHub: messywind/Friend-Request-Card"
-                aria-label="GitHub 仓库"
-                className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white/6 hover:bg-white/15 border border-white/10 text-zinc-300 hover:text-white transition shrink-0"
-              >
-                <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true">
-                  <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
-                </svg>
-              </a>
-            </div>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => aboutDialogRef.current?.showModal()}
+              className="shrink-0 cursor-pointer whitespace-nowrap rounded-xl border border-white/12 bg-white/8 px-2 py-1.5 text-xs font-bold text-zinc-200 transition hover:bg-white/14 hover:text-white sm:px-3 sm:py-2"
+            >
+              关于
+            </button>
           </div>
 
           {/* Center Quick Theme Switcher (Ultra-Wide Desktop) */}
@@ -1014,6 +1003,65 @@ export const App: React.FC = () => {
         open={showGroupModal}
         onClose={() => setShowGroupModal(false)}
       />
+      <dialog
+        ref={aboutDialogRef}
+        aria-labelledby="about-title"
+        className="m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-[#141720] text-zinc-100 shadow-2xl backdrop:bg-black/75"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-2">
+          <h2 id="about-title" className="text-base font-bold">关于星結帖</h2>
+          <form method="dialog">
+            <button
+              type="submit"
+              aria-label="关闭"
+              className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-zinc-300 hover:bg-white/10"
+            >
+              <X className="size-5" aria-hidden="true" />
+            </button>
+          </form>
+        </div>
+        <div className="space-y-4 p-5">
+          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="text-sm font-bold text-sky-300">作者：</span>
+            <strong className="text-lg font-bold text-white">M355yW1nd</strong>
+            <span className="text-sm text-zinc-200">凌乱之风</span>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="https://blog.messywind.top/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm font-semibold hover:bg-white/10"
+            >
+              <ExternalLink className="size-4" aria-hidden="true" />
+              作者博客
+            </a>
+            <a
+              href="https://github.com/messywind/Friend-Request-Card"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm font-semibold hover:bg-white/10"
+            >
+              <Github className="size-4" aria-hidden="true" />
+              GitHub 开源项目
+            </a>
+          </div>
+          <section className="space-y-3 rounded-xl border border-sky-300/20 bg-sky-400/8 p-4">
+            <h3 className="flex items-center gap-2 text-base font-bold text-sky-200">
+              <ShieldCheck className="size-5 shrink-0" aria-hidden="true" />
+              隐私与安全
+            </h3>
+            <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-zinc-100 marker:text-sky-300">
+              <li>
+                <strong className="font-bold text-white">本站不收集个人信息。</strong>
+                填写的资料和本地图片仅保存在当前浏览器的草稿中。
+              </li>
+              <li>扩列卡的制作和导出均在浏览器内完成。</li>
+              <li>在线素材搜索会向对应的素材服务发送搜索关键词。</li>
+            </ul>
+          </section>
+        </div>
+      </dialog>
     </div>
   );
 };

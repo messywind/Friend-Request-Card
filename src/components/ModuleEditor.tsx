@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { InterestModule, MediaCardItem, ModuleKey } from '../types/card';
 import type { SelectedBgmAsset } from './BgmAssetLibraryModal';
+import { MediaItemImage } from './MediaItemImage';
+import { MediaItemAdjustDialog } from './MediaItemAdjustDialog';
 
 const BgmAssetLibraryModal = lazy(() =>
   import('./BgmAssetLibraryModal').then((m) => ({ default: m.BgmAssetLibraryModal }))
@@ -47,6 +49,7 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<ModuleKey>('watch');
   const [replacingItemId, setReplacingItemId] = useState<string | null>(null);
+  const [resizingItemId, setResizingItemId] = useState<string | null>(null);
   const [libraryModal, setLibraryModal] = useState<{
     open: boolean;
     mode: 'anime' | 'character' | 'music' | 'game';
@@ -75,6 +78,7 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
   }).length;
 
   const currentModule = modules[activeTab];
+  const resizingItem = currentModule.items.find((item) => item.id === resizingItemId);
 
   const updateModule = (key: ModuleKey, patch: Partial<InterestModule>) => {
     onChangeModules({
@@ -92,10 +96,15 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
   };
 
   const updateItem = (itemId: string, patch: Partial<MediaCardItem>) => {
-    const nextItems = currentModule.items.map((it) =>
-      it.id === itemId ? { ...it, ...patch } : it
-    );
-    updateModule(activeTab, { items: nextItems });
+    onChangeModules((previous) => ({
+      ...previous,
+      [activeTab]: {
+        ...previous[activeTab],
+        items: previous[activeTab].items.map((item) =>
+          item.id === itemId ? { ...item, ...patch } : item
+        ),
+      },
+    }));
   };
 
   const moveItem = (idx: number, delta: -1 | 1) => {
@@ -197,7 +206,6 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
     updateItem(libraryModal.targetItemId, {
       image: asset.image,
       title: asset.title,
-      fit: 'cover',
     });
   };
 
@@ -452,16 +460,12 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
                     title="点击更换此卡片图片"
                     className="relative w-10 h-10 rounded-lg bg-black/50 border border-white/15 hover:border-sky-400 shrink-0 overflow-hidden group cursor-pointer"
                   >
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      className={`w-full h-full ${
-                        item.fit === 'contain'
-                          ? 'object-contain p-0.5'
-                          : activeTab === 'oshi'
-                            ? 'object-cover object-top'
-                            : 'object-cover'
-                      }`}
+                    <MediaItemImage
+                      key={item.image}
+                      item={item}
+                      frameRatio={1}
+                      alignTop={currentModule.aspect === 'avatar'}
+                      containPadding="p-0.5"
                     />
                     <span className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
                       <Camera className="w-3.5 h-3.5 text-white" />
@@ -479,7 +483,7 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
                   />
                 </div>
 
-                {/* Row 2 (Mobile) / Right (Desktop): Library Swap + Replace Image + Fit Toggle + Order + Delete */}
+                {/* Row 2 (Mobile) / Right (Desktop): Image and item controls */}
                 <div className="flex items-center justify-end gap-1 pl-7 sm:pl-0 shrink-0">
                   <button
                     type="button"
@@ -503,24 +507,12 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
 
                   <button
                     type="button"
-                    onClick={() =>
-                      updateItem(item.id, {
-                        fit: item.fit === 'contain' ? 'cover' : 'contain',
-                      })
-                    }
-                    title={
-                      item.fit === 'contain'
-                        ? '当前：完整容纳图标（点击切换为裁切铺满）'
-                        : '当前：裁切铺满（点击切换为完整容纳图标）'
-                    }
-                    className={`px-2 py-1 rounded-md text-[11px] border transition shrink-0 cursor-pointer flex items-center gap-0.5 whitespace-nowrap ${
-                      item.fit === 'contain'
-                        ? 'border-amber-400/50 text-amber-300 bg-amber-500/10'
-                        : 'border-white/10 text-zinc-400 hover:text-white'
-                    }`}
+                    aria-haspopup="dialog"
+                    onClick={() => setResizingItemId(item.id)}
+                    className="px-2 py-1 rounded-md text-[11px] border border-white/10 text-zinc-400 hover:text-white transition shrink-0 cursor-pointer flex items-center gap-0.5 whitespace-nowrap"
                   >
                     <Maximize2 className="w-2.5 h-2.5" />
-                    {item.fit === 'contain' ? '完整' : '铺满'}
+                    调整图片
                   </button>
 
                   <button
@@ -552,6 +544,19 @@ export const ModuleEditor: React.FC<ModuleEditorProps> = ({
           </div>
         )}
       </div>
+
+      {resizingItem && (
+        <MediaItemAdjustDialog
+          key={resizingItem.id}
+          item={resizingItem}
+          aspect={currentModule.aspect}
+          onClose={() => setResizingItemId(null)}
+          onApply={(adjustment) => {
+            updateItem(resizingItem.id, adjustment);
+            setResizingItemId(null);
+          }}
+        />
+      )}
 
       {/* Bangumi Asset Library Modal (Lazy-loaded to keep initial mobile JS lean) */}
       {libraryModal.open &&
