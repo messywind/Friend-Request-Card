@@ -924,9 +924,9 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                       : state.theme === 'wuwa'
                         ? '✧ SOLARIS-3 // RESONATOR ✧'
                         : state.theme === 'dota2'
-                          ? '❖ BATTLE OF THE ANCIENTS // PROFILE ❖'
+                          ? '❖ DOTA 2 // HERO PROFILE ❖'
                           : state.theme === 'transpride'
-                            ? '✦ BLUE · PINK · WHITE // PROFILE ✦'
+                            ? '✦ BLUE · PINK · WHITE ✦'
                             : '✦ HOSHIMUSUBI // PROFILE ✦'}
             </div>
           </div>
