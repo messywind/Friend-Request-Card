@@ -20,12 +20,14 @@
 }
 
 [data-card-theme='bandori'],
-[data-card-theme='schale'] {
+[data-card-theme='schale'],
+[data-card-theme='transpride'] {
   --card-section-caption-font: var(--font-tech);
   --card-note-body-font: var(--card-note-rounded);
 }
 
-[data-card-theme='schale'] {
+[data-card-theme='schale'],
+[data-card-theme='wuwa'] {
   --card-section-caption-font: var(--font-mono);
 }
 
@@ -33,8 +35,17 @@
 [data-card-theme='valorant'],
 [data-card-theme='delta'],
 [data-card-theme='endfield'],
-[data-card-theme='zzz'] {
+[data-card-theme='zzz'],
+[data-card-theme='nte'] {
   --card-note-body-font: var(--font-tech);
+}
+
+[data-card-theme='nte'] {
+  --card-section-caption-font: var(--font-tech);
+}
+
+[data-card-theme='dota2'] {
+  --card-section-caption-font: var(--font-serif);
 }
 
 [data-card-theme='zzz'],
