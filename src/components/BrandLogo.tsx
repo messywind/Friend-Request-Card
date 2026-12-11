@@ -139,6 +139,42 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           kanji: 'text-[#F5EBD6]',
           kana: 'text-[#C9A66B]',
         };
+      case 'nte':
+        return {
+          ring1: '#2EF2C9',
+          ring2: '#B47CFF',
+          star: '#FF4DA6',
+          bg: 'bg-[#17122B] border-[#2EF2C9]/65',
+          kanji: 'text-[#F6F4FF]',
+          kana: 'text-[#2EF2C9]',
+        };
+      case 'wuwa':
+        return {
+          ring1: '#E2C57E',
+          ring2: '#72E6E8',
+          star: '#FFF5D6',
+          bg: 'bg-[#141820] border-[#E2C57E]/65',
+          kanji: 'text-[#F7F3E8]',
+          kana: 'text-[#E2C57E]',
+        };
+      case 'dota2':
+        return {
+          ring1: '#E04A32',
+          ring2: '#D4AD6A',
+          star: '#FFF1D0',
+          bg: 'bg-[#171213] border-[#C23C2A]/75',
+          kanji: 'text-[#F6EFE4]',
+          kana: 'text-[#E04A32]',
+        };
+      case 'transpride':
+        return {
+          ring1: '#5BCEFA',
+          ring2: '#F5A9B8',
+          star: '#EE7898',
+          bg: 'bg-white border-[#5BCEFA]/55 shadow-sm',
+          kanji: 'text-[#242D47]',
+          kana: 'text-[#2B9AD4]',
+        };
     }
   })();
 

@@ -13,7 +13,7 @@ AI Coding Agent specification and project invariants for `Friend-Request-Card`. 
 
 ## 2. Card Versioning & Promo Footer Protocol (Mandatory)
 
-- **Single Source of Truth**: `CARD_VERSION` in `src/constants/version.ts` (currently `'ver 1.6'`), rendered at the **bottom-left corner** of both Poster and Mobile Long-Card footers in `src/components/CardCanvas.tsx`.
+- **Single Source of Truth**: `CARD_VERSION` in `src/constants/version.ts` (currently `'ver 1.7'`), rendered at the **bottom-left corner** of both Poster and Mobile Long-Card footers in `src/components/CardCanvas.tsx`.
 - **Promo QR Footer**: Bottom-right corner of both Poster and Mobile footers renders the "做同款" vector QR (`src/components/PromoQrCode.tsx`) and display URL resolved by `getPromoSiteUrl()` (`src/constants/site.ts`, preferring `VITE_SITE_URL` and falling back to `window.location.origin`).
 - **When to Bump**: Increment `CARD_VERSION` (e.g., `ver 1.1` for notable feature/theme additions, `ver 2.0` for major architectural or layout overhauls) whenever delivering a major update. Keep minor bugfixes/typo tweaks on the current version unless requested.
 
@@ -49,6 +49,10 @@ All required-field checks live in `src/utils/validation.ts` and block PNG export
   - `endfield` (Arknights: Endfield light Swiss tactical grid + `#FFE600` hazard accents)
   - `schale` (Blue Archive translucent sky blue + `-12deg` skewed badges)
   - `phantom` (Persona 5 crimson/black halftone + oversized dual-cutout `我看/我听/我推/我玩` blocks)
+  - `nte` (Neverness to Everness / 异环 twilight urban grid + `#2EF2C9` mint × `#9D5CFF` anomaly violet × `#FF4DA6` magenta + interlocking loop emblem)
+  - `wuwa` (Wuthering Waves / 鸣潮 obsidian-charcoal acoustic terminal + `#E2C57E` Tacet gold × `#72E6E8` tide aqua + Tacet Mark & harmonic waveforms)
+  - `dota2` (DOTA 2 volcanic obsidian-slate + `#C23C2A` Dire ember crimson + `#D4AD6A` Aegis bronze-gold + forged battlefield & Aegis SVG emblems)
+  - `transpride` (蓝粉白 🍥 authentic Monica Helms 5-stripe pastel triad `#5BCEFA`/`#F5A9B8`/`#FFFFFF` + crisp vector narutomaki 🍥 + deep plum-navy ink for accessible contrast)
 - **Strict Aesthetic Bans**:
   - **No background text watermarks** on any theme card.
   - Keep `orbit` (`柔和星轨环绕`) soft, upright (`0deg` pod rotation), and rounded (`rounded-[28px]` cloud-glass pods + whisper-soft hairlines). Do not reintroduce jagged polygon cuts or tilted module boxes.

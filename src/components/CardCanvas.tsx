@@ -27,6 +27,16 @@ import { PromoQrCode } from './PromoQrCode';
 import { MediaItemImage } from './MediaItemImage';
 import { CARD_VERSION } from '../constants/version';
 import { formatPromoDisplayUrl, getPromoSiteUrl } from '../constants/site';
+import {
+  DotaAegisIcon,
+  DotaMapEmblem,
+  NarutomakiIcon,
+  NteLoopIcon,
+  TacetMarkIcon,
+  TransFlagIcon,
+  WuwaWaveBars,
+  WuwaWaveOverlay,
+} from './ThemeMotifs';
 
 interface CardCanvasProps {
   state: FriendCardState;
@@ -494,6 +504,165 @@ const THEME_TOKENS: Record<ThemeId, ThemeStyleTokens> = {
     promoHeadline: 'text-white',
     promoSub: 'text-rose-100',
   },
+  nte: {
+    rootBg: 'bg-nte-hethereau text-[#F6F4FF]',
+    outerBorder:
+      'border-2 border-[#9D5CFF]/55 shadow-[0_0_0_1px_rgba(46,242,201,0.38),0_16px_40px_rgba(8,5,22,0.65)]',
+    textPrimary: 'text-[#F8F6FF]',
+    textSecondary: 'text-[#DDD6FE]',
+    textMuted: 'text-[#9F96C9]',
+    panelBg: 'bg-[#151226]/92 backdrop-blur-md nte-neon-panel',
+    panelBorder: 'border border-[#9D5CFF]/45',
+    orbitPodBg:
+      'bg-[#151226]/88 backdrop-blur-md shadow-[inset_0_1px_0_rgba(46,242,201,0.18),0_14px_34px_rgba(9,6,22,0.58)]',
+    orbitPodBorder: 'border border-[#2EF2C9]/30',
+    headerBadgeBg:
+      'bg-gradient-to-r from-[#7C3AED] via-[#A855F7] to-[#EC4899] border border-[#2EF2C9]/75 shadow-[0_2px_0_#2EF2C9]',
+    headerBadgeText: 'text-white',
+    tagBg: 'bg-[#1E1938]/92',
+    tagText: 'text-[#EDE9FE]',
+    tagBorder: 'border border-[#9D5CFF]/35',
+    accentTagBg: 'bg-[#2EF2C9] border border-[#0D0B18]',
+    accentTagText: 'text-[#0D0A1A] font-black',
+    avatarRing:
+      'border-[2.5px] border-[#2EF2C9] shadow-[0_0_0_2px_#9D5CFF,0_0_26px_rgba(157,92,255,0.42)]',
+    cardTileBg: 'bg-[#100D1E]/92',
+    cardTileBorder: 'border border-[#9D5CFF]/26',
+    thunderBg: 'bg-[#211226]/94',
+    thunderBorder: 'border-[1.5px] border-[#FF4DA6]/65',
+    thunderTitle: 'bg-gradient-to-r from-[#FF3D9A] to-[#9D5CFF] text-white',
+    contactBg: 'bg-gradient-to-r from-[#16122B]/95 via-[#1C1638]/95 to-[#122229]/95',
+    contactBorder: 'border-[1.5px] border-[#2EF2C9]/55',
+    topCode: 'HETHEREAU // ANOMALY HUNTER LOG',
+    orbitStroke1: 'rgba(157, 92, 255, 0.28)',
+    orbitStroke2: '#2EF2C9',
+    isDarkTheme: true,
+    promoShell:
+      'bg-gradient-to-r from-[#7C3AED] via-[#A855F7] to-[#EC4899] border-[1.5px] border-[#2EF2C9] shadow-[4px_4px_0_#2EF2C9]',
+    promoPill: 'bg-[#0E0B1D] text-[#2EF2C9]',
+    promoHeadline: 'text-white',
+    promoSub: 'text-[#F3E8FF]',
+  },
+  wuwa: {
+    rootBg: 'bg-wuwa-solaris text-[#F5F2EA]',
+    outerBorder:
+      'border-[1.5px] border-[#E2C57E]/50 shadow-[inset_0_0_0_1px_rgba(114,230,232,0.14),0_16px_42px_rgba(0,0,0,0.65)]',
+    textPrimary: 'text-[#FAF6EB]',
+    textSecondary: 'text-[#D6DCE6]',
+    textMuted: 'text-[#8B95A7]',
+    panelBg: 'bg-[#141821]/90 backdrop-blur-md wuwa-terminal-panel',
+    panelBorder: 'border border-[#E2C57E]/36',
+    orbitPodBg:
+      'bg-[#141821]/86 backdrop-blur-md shadow-[inset_0_1px_0_rgba(226,197,126,0.18),0_14px_34px_rgba(0,0,0,0.60)]',
+    orbitPodBorder: 'border border-[#E2C57E]/30',
+    headerBadgeBg:
+      'bg-[#1B202B] border border-[#E2C57E]/75 shadow-[inset_3px_0_0_#E2C57E]',
+    headerBadgeText: 'text-[#FAF3E0]',
+    tagBg: 'bg-[#1A1F2A]/92',
+    tagText: 'text-[#EDE6D4]',
+    tagBorder: 'border border-[#E2C57E]/30',
+    accentTagBg: 'bg-gradient-to-r from-[#E2C57E] to-[#C8A458]',
+    accentTagText: 'text-[#0E1117] font-black',
+    avatarRing:
+      'border-[2.5px] border-[#E2C57E] shadow-[0_0_0_1px_rgba(114,230,232,0.5),0_0_28px_rgba(226,197,126,0.30)]',
+    cardTileBg: 'bg-[#0E1118]/92',
+    cardTileBorder: 'border border-[#E2C57E]/22',
+    thunderBg: 'bg-[#1A1417]/92',
+    thunderBorder: 'border border-[#DF9568]/55',
+    thunderTitle: 'bg-gradient-to-r from-[#E2C57E] to-[#D48A5A] text-[#0E1117] font-black',
+    contactBg: 'bg-gradient-to-r from-[#12161E]/95 via-[#181D27]/95 to-[#121920]/95',
+    contactBorder: 'border border-[#E2C57E]/55',
+    topCode: 'SOLARIS-3 // RESONATOR FREQUENCY ARCHIVE',
+    orbitStroke1: 'rgba(226, 197, 126, 0.24)',
+    orbitStroke2: '#72E6E8',
+    isDarkTheme: true,
+    promoShell:
+      'bg-gradient-to-r from-[#171B24] via-[#212734] to-[#141820] border-[1.5px] border-[#E2C57E] shadow-[0_10px_28px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(114,230,232,0.28)]',
+    promoPill: 'bg-gradient-to-r from-[#E8CD89] to-[#C8A458] text-[#0E1117]',
+    promoHeadline: 'text-[#FAF5E8]',
+    promoSub: 'text-[#7BE8EC]',
+  },
+  dota2: {
+    rootBg: 'bg-dota2-ancient text-[#F4EDE1]',
+    outerBorder:
+      'border-[1.5px] border-[#C9A461]/55 shadow-[inset_0_0_0_1px_rgba(194,60,42,0.28),0_16px_42px_rgba(0,0,0,0.72)]',
+    textPrimary: 'text-[#FAF3E6]',
+    textSecondary: 'text-[#D6CEC2]',
+    textMuted: 'text-[#9C9082]',
+    panelBg: 'bg-[#161214]/92 backdrop-blur-md dota2-forged-panel',
+    panelBorder: 'border border-[#C9A461]/40',
+    orbitPodBg:
+      'bg-[#161214]/88 backdrop-blur-md shadow-[inset_0_1px_0_rgba(212,173,106,0.18),0_14px_34px_rgba(0,0,0,0.65)]',
+    orbitPodBorder: 'border border-[#C9A461]/34',
+    headerBadgeBg:
+      'bg-gradient-to-r from-[#8E2418] via-[#B83222] to-[#7A1E14] border border-[#D4AD6A]/75 shadow-[inset_0_1px_0_rgba(255,215,155,0.24)]',
+    headerBadgeText: 'text-[#FBF2E3]',
+    tagBg: 'bg-[#1E181A]/94',
+    tagText: 'text-[#EFE4D2]',
+    tagBorder: 'border border-[#C9A461]/35',
+    accentTagBg: 'bg-gradient-to-r from-[#C23C2A] to-[#982518] border border-[#E0BC75]/80',
+    accentTagText: 'text-[#FFF4E0] font-black',
+    avatarRing:
+      'border-[2.5px] border-[#D4AD6A] shadow-[0_0_0_2px_#B83222,0_0_28px_rgba(194,60,42,0.38)]',
+    cardTileBg: 'bg-[#0F0C0E]/92',
+    cardTileBorder: 'border border-[#C9A461]/26',
+    thunderBg: 'bg-[#1E1213]/94',
+    thunderBorder: 'border-[1.5px] border-[#C23C2A]/75',
+    thunderTitle:
+      'bg-gradient-to-r from-[#B83222] to-[#8C1D13] text-[#FBF2E3] border border-[#D4AD6A]/60',
+    contactBg: 'bg-gradient-to-r from-[#171314]/96 via-[#201718]/96 to-[#1A1613]/96',
+    contactBorder: 'border border-[#C9A461]/55',
+    topCode: 'DEFENSE OF THE ANCIENTS // HERO ARCHIVE',
+    orbitStroke1: 'rgba(212, 173, 106, 0.25)',
+    orbitStroke2: '#E04A32',
+    isDarkTheme: true,
+    promoShell:
+      'bg-gradient-to-r from-[#7F1D14] via-[#B43020] to-[#5E1610] border-[1.5px] border-[#E0BC75] shadow-[0_10px_28px_rgba(194,60,42,0.36),inset_0_1px_0_rgba(255,232,184,0.28)]',
+    promoPill: 'bg-[#121011] text-[#E6C47E] border border-[#D4AD6A]/65',
+    promoHeadline: 'text-[#FFF6E8]',
+    promoSub: 'text-[#F3D9A4]',
+  },
+  transpride: {
+    rootBg: 'bg-transpride-cloud text-[#242D47]',
+    outerBorder:
+      'border-2 border-[#5BCEFA]/55 shadow-[0_14px_38px_rgba(91,206,250,0.16),0_6px_22px_rgba(245,169,184,0.18)]',
+    textPrimary: 'text-[#1F2942]',
+    textSecondary: 'text-[#4B587A]',
+    textMuted: 'text-[#6D7B9E]',
+    panelBg: 'bg-white/92 backdrop-blur-md transpride-glass-panel',
+    panelBorder: 'border border-[#5BCEFA]/36',
+    orbitPodBg:
+      'bg-white/90 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_12px_30px_rgba(91,206,250,0.12),0_4px_14px_rgba(245,169,184,0.12)]',
+    orbitPodBorder: 'border-[1.5px] border-[#F5A9B8]/45',
+    headerBadgeBg:
+      'bg-gradient-to-r from-[#5BCEFA] via-[#DFF5FF] to-[#F5A9B8] border border-white shadow-[0_4px_14px_rgba(91,206,250,0.24)]',
+    headerBadgeText: 'text-[#1F2942]',
+    tagBg: 'bg-white/95',
+    tagText: 'text-[#283554]',
+    tagBorder: 'border border-[#5BCEFA]/45',
+    accentTagBg:
+      'bg-gradient-to-r from-[#5BCEFA] via-[#D8F2FF] to-[#F5A9B8] border border-white shadow-[0_2px_8px_rgba(245,169,184,0.30)]',
+    accentTagText: 'text-[#1F2942] font-black',
+    avatarRing:
+      'border-[3px] border-white shadow-[0_0_0_2.5px_#5BCEFA,0_0_0_5px_#F5A9B8,0_10px_24px_rgba(91,206,250,0.28)]',
+    cardTileBg: 'bg-[#F8FCFF]',
+    cardTileBorder: 'border border-[#5BCEFA]/24',
+    thunderBg: 'bg-[#FFF5F8]/95',
+    thunderBorder: 'border-[1.5px] border-[#F5A9B8]/70',
+    thunderTitle:
+      'bg-gradient-to-r from-[#F5A9B8] to-[#F9C6D1] text-[#351B28] border border-white',
+    contactBg: 'bg-gradient-to-r from-[#EAF8FF] via-[#FFFFFF] to-[#FFF2F5]',
+    contactBorder: 'border-[1.5px] border-[#5BCEFA]/50',
+    topCode: 'PRIDE // BLUE · PINK · WHITE ARCHIVE',
+    orbitStroke1: 'rgba(91, 206, 250, 0.36)',
+    orbitStroke2: '#F5A9B8',
+    isDarkTheme: false,
+    promoShell:
+      'bg-gradient-to-r from-[#5BCEFA] via-[#E8F7FF] to-[#F5A9B8] border-2 border-white shadow-[0_10px_28px_rgba(91,206,250,0.28)]',
+    promoPill: 'bg-[#1F2942] text-white',
+    promoHeadline: 'text-[#1F2942]',
+    promoSub: 'text-[#39486E]',
+  },
 };
 
 const MODULE_ICONS: Record<ModuleKey, React.ReactNode> = {
@@ -729,7 +898,11 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                 compactMobile ? 'text-lg' : 'text-xl'
               } font-black tracking-tight break-words ${t.textPrimary} ${
                 state.theme === 'astral' ? 'astral-shimmer-text' : ''
-              } ${state.theme === 'avemujica' ? 'font-astral' : ''}`}
+              } ${state.theme === 'wuwa' ? 'wuwa-shimmer-text' : ''} ${
+                state.theme === 'dota2' ? 'dota2-ember-text' : ''
+              } ${
+                state.theme === 'avemujica' ? 'font-astral' : ''
+              }`}
             >
               {state.nickname.trim()
                 ? state.showCnPrefix
@@ -746,7 +919,15 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                   ? '☾ PERSONA // MASQUERADE ☽'
                   : state.theme === 'bandori'
                     ? '★ STARLIGHT PROFILE ★'
-                    : '✦ HOSHIMUSUBI // PROFILE ✦'}
+                    : state.theme === 'nte'
+                      ? '◎ HETHEREAU // ANOMALY FILE ◎'
+                      : state.theme === 'wuwa'
+                        ? '✧ SOLARIS-3 // RESONATOR ✧'
+                        : state.theme === 'dota2'
+                          ? '❖ DOTA 2 // HERO PROFILE ❖'
+                          : state.theme === 'transpride'
+                            ? '✦ BLUE · PINK · WHITE ✦'
+                            : '✦ HOSHIMUSUBI // PROFILE ✦'}
             </div>
           </div>
 
@@ -773,9 +954,11 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
         } ${t.panelBg} ${t.panelBorder} ${
           state.theme === 'endfield'
             ? 'endfield-chamfer'
-            : state.theme === 'phantom'
-              ? 'rounded-none'
-              : 'rounded-3xl'
+            : state.theme === 'wuwa'
+              ? 'wuwa-chamfer'
+              : state.theme === 'phantom'
+                ? 'rounded-none'
+                : 'rounded-3xl'
         }`}
       >
         <div className="relative flex items-center justify-center my-1 shrink-0">
@@ -811,6 +994,8 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
             <div
               className={`text-xl font-black tracking-tight break-words ${t.textPrimary} ${
                 state.theme === 'astral' ? 'astral-shimmer-text' : ''
+              } ${state.theme === 'wuwa' ? 'wuwa-shimmer-text' : ''} ${
+                state.theme === 'dota2' ? 'dota2-ember-text' : ''
               }`}
             >
               {state.nickname.trim()
@@ -1037,6 +1222,93 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
       );
     }
 
+    if (state.theme === 'nte') {
+      return (
+        <div className={`relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#9D5CFF]/25 ${headerClass}`}>
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 pl-2.5 pr-3.5 py-1 rounded-full bg-gradient-to-r from-[#7C3AED] via-[#A855F7] to-[#EC4899] text-white border border-[#2EF2C9]/80 shadow-[0_2.5px_0_#2EF2C9] shrink-0">
+              <NteLoopIcon className="w-4 h-4 shrink-0" />
+              <span className={sectionHeadingClass}>
+                {mod.label}
+              </span>
+            </span>
+            <span className="card-section-caption text-[#5FF7D6] whitespace-nowrap truncate">
+              {mod.enLabel}
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 text-[9.5px] font-mono-tech font-bold text-[#C4B5FD] whitespace-nowrap shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#2EF2C9]" />
+            {narrowMobile ? number : `LOOP.${number}`}
+          </span>
+        </div>
+      );
+    }
+
+    if (state.theme === 'wuwa') {
+      return (
+        <div className={`relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#E2C57E]/22 ${headerClass}`}>
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 pl-2.5 pr-3 py-1 rounded-sm bg-[#1B202B] border border-[#E2C57E]/75 shadow-[inset_3px_0_0_#E2C57E] text-[#FAF3E0] shrink-0">
+              <TacetMarkIcon className="w-4 h-4 text-[#E2C57E] shrink-0" />
+              <span className={sectionHeadingClass}>
+                {mod.label}
+              </span>
+            </span>
+            <span className="card-section-caption text-[#7BE8EC]/90 whitespace-nowrap truncate">
+              {mod.enLabel}
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-[9.5px] font-mono-tech font-bold text-[#E2C57E]/80 whitespace-nowrap shrink-0">
+            {!narrowMobile && <WuwaWaveBars className="w-6 h-2.5 shrink-0" />}
+            <span>{narrowMobile ? number : `FREQ.${number}`}</span>
+          </span>
+        </div>
+      );
+    }
+
+    if (state.theme === 'dota2') {
+      return (
+        <div className={`relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#D4AD6A]/25 ${headerClass}`}>
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 pl-2 pr-3 py-1 rounded-sm bg-gradient-to-r from-[#8E2418] via-[#B83222] to-[#7A1E14] border border-[#D4AD6A]/75 shadow-[inset_0_1px_0_rgba(255,215,155,0.24)] text-[#FBF2E3] shrink-0">
+              <DotaMapEmblem className="w-4 h-4 shrink-0" />
+              <span className={sectionHeadingClass}>
+                {mod.label}
+              </span>
+            </span>
+            <span className="card-section-caption text-[#DFBE7D] whitespace-nowrap truncate">
+              {mod.enLabel}
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 text-[10px] font-astral font-bold text-[#D4AD6A]/85 whitespace-nowrap shrink-0">
+            <DotaAegisIcon className="w-3.5 h-3.5 shrink-0" />
+            <span>{number}</span>
+          </span>
+        </div>
+      );
+    }
+
+    if (state.theme === 'transpride') {
+      return (
+        <div className={`relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#5BCEFA]/28 ${headerClass}`}>
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 pl-2 pr-3.5 py-1 rounded-full bg-gradient-to-r from-[#5BCEFA] via-[#E5F7FF] to-[#F5A9B8] border border-white text-[#1F2942] shadow-[0_4px_12px_rgba(91,206,250,0.24)] shrink-0">
+              <NarutomakiIcon className="w-4 h-4 shrink-0" />
+              <span className={sectionHeadingClass}>
+                {mod.label}
+              </span>
+            </span>
+            <span className="card-section-caption text-[#1E88C7] whitespace-nowrap truncate">
+              {mod.enLabel}
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 text-[10px] font-mono-tech font-bold text-[#D96B8A] whitespace-nowrap shrink-0">
+            ✦ {number}
+          </span>
+        </div>
+      );
+    }
+
     return (
       <div className={`relative z-10 flex items-center justify-between gap-2 mb-3 pb-2 border-b border-current/10 ${headerClass}`}>
         <div className="flex items-center gap-2 min-w-0">
@@ -1121,7 +1393,9 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
         }
         return 'rounded-2xl';
       }
-      if (state.theme === 'endfield' || state.theme === 'phantom') return 'rounded-md';
+      if (state.theme === 'endfield' || state.theme === 'phantom' || state.theme === 'wuwa' || state.theme === 'dota2') {
+        return 'rounded-md';
+      }
       return 'rounded-2xl';
     };
 
@@ -1130,11 +1404,13 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
       : `${isMobile ? (narrowHalf ? 'p-2.5' : 'p-3.5') : 'p-4'} ${t.panelBg} ${t.panelBorder} ${
           state.theme === 'endfield'
             ? 'endfield-chamfer-sm'
-            : state.theme === 'phantom'
-              ? 'rounded-none'
-              : narrowHalf
-                ? 'rounded-2xl'
-                : 'rounded-3xl'
+            : state.theme === 'wuwa'
+              ? 'wuwa-chamfer-sm'
+              : state.theme === 'phantom'
+                ? 'rounded-none'
+                : narrowHalf
+                  ? 'rounded-2xl'
+                  : 'rounded-3xl'
         }`;
 
     return (
@@ -1252,9 +1528,11 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
             : `${t.panelBg} ${t.panelBorder} ${
                 state.theme === 'endfield'
                   ? 'endfield-chamfer-sm'
-                  : state.theme === 'phantom'
-                    ? 'rounded-none'
-                    : 'rounded-3xl'
+                  : state.theme === 'wuwa'
+                    ? 'wuwa-chamfer-sm'
+                    : state.theme === 'phantom'
+                      ? 'rounded-none'
+                      : 'rounded-3xl'
               }`
         }`}
       >
@@ -1263,7 +1541,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
             className={`inline-flex items-center gap-1.5 px-3 py-1 whitespace-nowrap ${
               t.headerBadgeBg
             } ${t.headerBadgeText} ${
-              state.theme === 'endfield' || state.theme === 'phantom'
+              state.theme === 'endfield' || state.theme === 'phantom' || state.theme === 'wuwa' || state.theme === 'dota2'
                 ? 'rounded-sm'
                 : 'rounded-full'
             }`}
@@ -1363,11 +1641,13 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           className={`relative ${isMobile ? 'p-3.5' : 'p-4'} ${t.thunderBg} ${t.thunderBorder} ${
             state.theme === 'endfield'
               ? 'endfield-chamfer-sm'
-              : state.theme === 'phantom'
-                ? 'rounded-none'
-                : isOrbit
-                  ? 'rounded-[24px]'
-                  : 'rounded-3xl'
+              : state.theme === 'wuwa' && !isOrbit
+                ? 'wuwa-chamfer-sm'
+                : state.theme === 'phantom'
+                  ? 'rounded-none'
+                  : isOrbit
+                    ? 'rounded-[24px]'
+                    : 'rounded-3xl'
           }`}
         >
           {state.theme === 'zzz' && (
@@ -1376,12 +1656,21 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           {state.theme === 'endfield' && (
             <div className="h-1.5 w-24 endfield-hazard-stripe mb-2" />
           )}
+          {state.theme === 'nte' && (
+            <div className="h-1.5 w-24 nte-anomaly-bar rounded-full mb-2" />
+          )}
+          {state.theme === 'transpride' && (
+            <div className="h-1.5 w-24 transpride-stripe-bar rounded-full border border-white/80 mb-2" />
+          )}
+          {state.theme === 'dota2' && (
+            <div className="h-1.5 w-24 dota2-ember-bar rounded-sm mb-2" />
+          )}
           <div className={`flex ${isMobile ? 'flex-col gap-2' : 'flex-row items-start gap-3'}`}>
             <div
               className={`inline-flex items-center gap-1.5 px-3 py-1 shrink-0 self-start whitespace-nowrap ${
                 t.thunderTitle
               } ${
-                state.theme === 'endfield' || state.theme === 'phantom'
+                state.theme === 'endfield' || state.theme === 'phantom' || state.theme === 'wuwa' || state.theme === 'dota2'
                   ? 'rounded-sm'
                   : 'rounded-full'
               }`}
@@ -1409,9 +1698,11 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
             !isOrbit
               ? state.theme === 'endfield'
                 ? 'endfield-chamfer-sm'
-                : state.theme === 'phantom'
-                  ? 'rounded-none'
-                  : 'rounded-3xl'
+                : state.theme === 'wuwa'
+                  ? 'wuwa-chamfer-sm'
+                  : state.theme === 'phantom'
+                    ? 'rounded-none'
+                    : 'rounded-3xl'
               : ''
           }`}
         >
@@ -1420,7 +1711,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
               className={`inline-flex items-center gap-1.5 px-3 py-1 shrink-0 self-start whitespace-nowrap ${
                 t.headerBadgeBg
               } ${t.headerBadgeText} ${
-                state.theme === 'endfield' || state.theme === 'phantom'
+                state.theme === 'endfield' || state.theme === 'phantom' || state.theme === 'wuwa' || state.theme === 'dota2'
                   ? 'rounded-sm'
                   : 'rounded-full'
               }`}
@@ -1456,11 +1747,13 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
         } ${
           state.theme === 'endfield'
             ? 'endfield-chamfer'
-            : state.theme === 'phantom'
-              ? 'rounded-none'
-              : isOrbit
-                ? 'rounded-[26px]'
-                : 'rounded-3xl'
+            : state.theme === 'wuwa' && !isOrbit
+              ? 'wuwa-chamfer'
+              : state.theme === 'phantom'
+                ? 'rounded-none'
+                : isOrbit
+                  ? 'rounded-[26px]'
+                  : 'rounded-3xl'
         }`}
       >
         <div className="flex-1 min-w-0 text-left space-y-2">
@@ -1587,6 +1880,39 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
             className="pointer-events-none absolute inset-0 genshin-star-overlay opacity-45"
           />
         )}
+        {state.theme === 'nte' && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[4px] bg-gradient-to-r from-[#2EF2C9] via-[#9D5CFF] to-[#FF4DA6]"
+          />
+        )}
+        {state.theme === 'wuwa' && (
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-[#E2C57E]/90 to-[#72E6E8]/75"
+            />
+            <WuwaWaveOverlay isMobile />
+          </>
+        )}
+        {state.theme === 'dota2' && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#598307]/75 via-[#D4AD6A] to-[#C23C2A]"
+          />
+        )}
+        {state.theme === 'transpride' && (
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[6px] transpride-stripe-bar"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 transpride-dot-overlay opacity-45"
+            />
+          </>
+        )}
 
         {/* Compact Mobile Header (Zero Overflow!) */}
         <header className="relative z-10 flex items-center justify-between gap-2 pb-3 mb-3 border-b border-current/12">
@@ -1610,9 +1936,11 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                 className={`relative flex items-center gap-3.5 p-3.5 ${t.panelBg} ${t.panelBorder} ${
                   state.theme === 'endfield'
                     ? 'endfield-chamfer'
-                    : state.theme === 'phantom'
-                      ? 'rounded-none'
-                      : 'rounded-3xl'
+                    : state.theme === 'wuwa'
+                      ? 'wuwa-chamfer'
+                      : state.theme === 'phantom'
+                        ? 'rounded-none'
+                        : 'rounded-3xl'
                 }`}
               >
                 <div className="w-[82px] h-[82px] rounded-full p-1 border border-current/18 flex items-center justify-center shrink-0">
@@ -1637,6 +1965,8 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                     <div
                       className={`text-base font-black tracking-tight break-words leading-tight ${t.textPrimary} ${
                         state.theme === 'astral' ? 'astral-shimmer-text' : ''
+                      } ${state.theme === 'wuwa' ? 'wuwa-shimmer-text' : ''} ${
+                        state.theme === 'dota2' ? 'dota2-ember-text' : ''
                       }`}
                     >
                       {state.nickname.trim()
@@ -1681,9 +2011,11 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                 className={`relative overflow-hidden p-3.5 ${t.panelBg} ${t.panelBorder} ${
                   state.theme === 'endfield'
                     ? 'endfield-chamfer'
-                    : state.theme === 'phantom'
-                      ? 'rounded-none'
-                      : 'rounded-2xl'
+                    : state.theme === 'wuwa'
+                      ? 'wuwa-chamfer'
+                      : state.theme === 'phantom'
+                        ? 'rounded-none'
+                        : 'rounded-2xl'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-current/12 text-[9px] font-mono-tech uppercase tracking-wider">
@@ -1698,7 +2030,7 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                 <div className="flex items-start gap-3">
                   <div
                     className={`w-[76px] h-[76px] shrink-0 overflow-hidden bg-black/15 flex items-center justify-center ${
-                      state.theme === 'endfield' || state.theme === 'phantom'
+                      state.theme === 'endfield' || state.theme === 'phantom' || state.theme === 'wuwa'
                         ? 'rounded-lg'
                         : 'rounded-2xl'
                     } ${t.avatarRing}`}
@@ -1719,6 +2051,8 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
                     <div
                       className={`text-base font-black tracking-tight break-words leading-tight ${t.textPrimary} ${
                         state.theme === 'astral' ? 'astral-shimmer-text' : ''
+                      } ${state.theme === 'wuwa' ? 'wuwa-shimmer-text' : ''} ${
+                        state.theme === 'dota2' ? 'dota2-ember-text' : ''
                       }`}
                     >
                       {state.nickname.trim()
@@ -1759,7 +2093,9 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
               state.theme === 'phantom' ||
               state.theme === 'arknights' ||
               state.theme === 'valorant' ||
-              state.theme === 'delta';
+              state.theme === 'delta' ||
+              state.theme === 'wuwa' ||
+              state.theme === 'dota2';
             return (
               <div
                 className={`relative overflow-hidden flex items-center justify-between gap-3 pl-3.5 pr-2.5 py-2.5 ${
@@ -1921,6 +2257,39 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
           className="pointer-events-none absolute inset-0 genshin-star-overlay opacity-50"
         />
       )}
+      {state.theme === 'nte' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[4px] bg-gradient-to-r from-[#2EF2C9] via-[#9D5CFF] to-[#FF4DA6]"
+        />
+      )}
+      {state.theme === 'wuwa' && (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-[#E2C57E]/90 to-[#72E6E8]/75"
+          />
+          <WuwaWaveOverlay />
+        </>
+      )}
+      {state.theme === 'dota2' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#598307]/75 via-[#D4AD6A] to-[#C23C2A]"
+        />
+      )}
+      {state.theme === 'transpride' && (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[6px] transpride-stripe-bar"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 transpride-dot-overlay opacity-45"
+          />
+        </>
+      )}
 
       {/* Top Poster Header Bar */}
       <header className="relative z-10 flex items-center justify-between gap-3 pb-4 mb-5 border-b border-current/12">
@@ -1977,6 +2346,30 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
               <span className="whitespace-nowrap">SCHALE ID</span>
             </span>
           )}
+          {state.theme === 'nte' && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#1B1633] border border-[#2EF2C9]/80 text-[#2EF2C9] shadow-[2px_2px_0_#9D5CFF] text-[10.5px] font-tech font-black tracking-wider whitespace-nowrap shrink-0">
+              <NteLoopIcon className="w-3.5 h-3.5 shrink-0" />
+              <span>NTE</span>
+            </span>
+          )}
+          {state.theme === 'wuwa' && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-sm bg-[#1A1E27] border border-[#E2C57E]/80 text-[#E2C57E] text-[10.5px] font-mono-tech font-bold tracking-wider whitespace-nowrap shrink-0">
+              <TacetMarkIcon className="w-3.5 h-3.5 shrink-0" />
+              <span>SOLARIS-3</span>
+            </span>
+          )}
+          {state.theme === 'dota2' && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-gradient-to-r from-[#8E2418] to-[#B83222] border border-[#D4AD6A]/80 text-[#FBF2E3] text-[10.5px] font-astral font-bold tracking-wider whitespace-nowrap shrink-0">
+              <DotaMapEmblem className="w-3.5 h-3.5 shrink-0" />
+              <span>DOTA 2</span>
+            </span>
+          )}
+          {state.theme === 'transpride' && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/95 border border-[#5BCEFA]/60 text-[#1F2942] text-[10.5px] font-bold shadow-xs whitespace-nowrap shrink-0">
+              <TransFlagIcon className="w-5 h-3 shrink-0" />
+              <NarutomakiIcon className="w-3.5 h-3.5 shrink-0" />
+            </span>
+          )}
           <div className="min-w-0">
             <div className={`text-base font-black tracking-wide whitespace-nowrap ${t.textPrimary}`}>
               星結帖 ホシムスビ·扩列卡
@@ -2013,7 +2406,9 @@ export const CardCanvas: React.FC<CardCanvasProps> = ({
               state.theme === 'phantom' ||
               state.theme === 'arknights' ||
               state.theme === 'valorant' ||
-              state.theme === 'delta';
+              state.theme === 'delta' ||
+              state.theme === 'wuwa' ||
+              state.theme === 'dota2';
           return (
             <div
               className={`relative overflow-hidden flex items-center gap-3.5 shrink-0 pl-4 pr-2.5 py-2 ${

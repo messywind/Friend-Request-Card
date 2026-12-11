@@ -10,7 +10,11 @@ export type ThemeId =
   | 'astral'
   | 'endfield'
   | 'schale'
-  | 'phantom';
+  | 'phantom'
+  | 'nte'
+  | 'wuwa'
+  | 'dota2'
+  | 'transpride';
 
 export type LayoutMode = 'orbit' | 'hero' | 'dossier';
 

@@ -124,6 +124,42 @@ export const THEME_METAS: ThemeMeta[] = [
     previewBg: 'linear-gradient(135deg, #0D0D11 48%, #E60012 48%, #E60012 82%, #FFFFFF 82%)',
     badgeText: '红黑漫画',
   },
+  {
+    id: 'nte',
+    name: '异环',
+    sub: 'HETHEREAU // ANOMALY HUNTER',
+    desc: '海特洛霓虹紫粉撞薄荷青，潮酷超自然都市风',
+    accentHex: '#2EF2C9',
+    previewBg: 'linear-gradient(135deg, #0E0B1C 42%, #8B5CF6 42%, #8B5CF6 66%, #FF4DA6 66%, #FF4DA6 84%, #2EF2C9 84%)',
+    badgeText: '超自然都市',
+  },
+  {
+    id: 'wuwa',
+    name: '鸣潮',
+    sub: 'SOLARIS-3 // RESONATOR TERMINAL',
+    desc: '曜石暗灰配声痕鎏金与星声青，冷冽科幻共鸣风',
+    accentHex: '#E2C57E',
+    previewBg: 'linear-gradient(135deg, #0D1016 46%, #1E2430 68%, #E2C57E 68%, #E2C57E 85%, #72E6E8 85%)',
+    badgeText: '声痕共鸣',
+  },
+  {
+    id: 'dota2',
+    name: 'DOTA2',
+    sub: 'DEFENSE OF THE ANCIENTS // HERO',
+    desc: '暗岩黑曜配熔岩绯红与神盾古金，厚重史诗竞技风',
+    accentHex: '#EF5A42',
+    previewBg: 'linear-gradient(135deg, #110F11 44%, #C23C2A 44%, #C23C2A 72%, #D4AD6A 72%)',
+    badgeText: '遗迹史诗',
+  },
+  {
+    id: 'transpride',
+    name: '蓝粉白 🍥',
+    sub: 'PRIDE // BLUE · PINK · WHITE',
+    desc: '经典蓝粉白柔光云境，温柔通透的糖系风',
+    accentHex: '#5BCEFA',
+    previewBg: 'linear-gradient(180deg, #5BCEFA 0%, #5BCEFA 20%, #F5A9B8 20%, #F5A9B8 40%, #FFFFFF 40%, #FFFFFF 60%, #F5A9B8 60%, #F5A9B8 80%, #5BCEFA 80%, #5BCEFA 100%)',
+    badgeText: '蓝粉白',
+  },
 ];
 
 export const INITIAL_MODULES: Record<ModuleKey, InterestModule> = {
